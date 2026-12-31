@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace Controllarr.Core.Datastore.Migration.Framework
 {
@@ -9,7 +9,7 @@ namespace Controllarr.Core.Datastore.Migration.Framework
         public MigrationType MigrationType { get; private set; }
         public long? DesiredVersion { get; set; }
 
-        public Action<NzbDroneMigrationBase> BeforeMigration { get; set; }
+        public Action<ControllarrMigrationBase> BeforeMigration { get; set; }
 
         public MigrationContext(MigrationType migrationType, long? desiredVersion = null)
         {

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Controllarr.Common.Model;
 using Controllarr.Common.Processes;
 using Controllarr.Host;
@@ -9,7 +9,7 @@ using NUnit.Framework;
 namespace Controllarr.App.Test
 {
     [TestFixture]
-    public class NzbDroneProcessServiceFixture : TestBase<SingleInstancePolicy>
+    public class ControllarrProcessServiceFixture : TestBase<SingleInstancePolicy>
     {
         private const int CURRENT_PROCESS_ID = 5;
 

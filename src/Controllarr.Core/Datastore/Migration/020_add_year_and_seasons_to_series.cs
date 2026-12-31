@@ -7,7 +7,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(20)]
-    public class add_year_and_seasons_to_series : NzbDroneMigrationBase
+    public class add_year_and_seasons_to_series : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

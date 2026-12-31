@@ -19,11 +19,11 @@ namespace Controllarr.Update.UpdateEngine
         private readonly IDiskTransferService _diskTransferService;
         private readonly IDetectApplicationType _detectApplicationType;
         private readonly IDetectExistingVersion _detectExistingVersion;
-        private readonly ITerminateNzbDrone _terminateControllarr;
+        private readonly ITerminateControllarr _terminateControllarr;
         private readonly IAppFolderInfo _appFolderInfo;
         private readonly IBackupAndRestore _backupAndRestore;
         private readonly IBackupAppData _backupAppData;
-        private readonly IStartNzbDrone _startControllarr;
+        private readonly IStartControllarr _startControllarr;
         private readonly IProcessProvider _processProvider;
         private readonly Logger _logger;
 
@@ -31,11 +31,11 @@ namespace Controllarr.Update.UpdateEngine
                                     IDiskTransferService diskTransferService,
                                     IDetectApplicationType detectApplicationType,
                                     IDetectExistingVersion detectExistingVersion,
-                                    ITerminateNzbDrone terminateControllarr,
+                                    ITerminateControllarr terminateControllarr,
                                     IAppFolderInfo appFolderInfo,
                                     IBackupAndRestore backupAndRestore,
                                     IBackupAppData backupAppData,
-                                    IStartNzbDrone startControllarr,
+                                    IStartControllarr startControllarr,
                                     IProcessProvider processProvider,
                                     Logger logger)
         {

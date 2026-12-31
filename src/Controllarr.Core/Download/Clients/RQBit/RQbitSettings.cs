@@ -29,9 +29,9 @@ namespace Controllarr.Core.Download.Clients.RQBit
         [FieldToken(TokenField.HelpText, "DownloadClientRQbitSettingsUrlBaseHelpText")]
         public string UrlBase { get; set; }
 
-        public override NzbDroneValidationResult Validate()
+        public override ControllarrValidationResult Validate()
         {
-            return new NzbDroneValidationResult(Validator.Validate(this));
+            return new ControllarrValidationResult(Validator.Validate(this));
         }
     }
 

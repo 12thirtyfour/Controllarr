@@ -295,7 +295,7 @@ namespace Controllarr.Core.Messaging.Commands
                 return;
             }
 
-            throw new NzbDroneClientException(HttpStatusCode.Conflict, "Unable to cancel task");
+            throw new ControllarrClientException(HttpStatusCode.Conflict, "Unable to cancel task");
         }
 
         public void CleanCommands()

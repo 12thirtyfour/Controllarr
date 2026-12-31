@@ -9,7 +9,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(79)]
-    public class dedupe_tags : NzbDroneMigrationBase
+    public class dedupe_tags : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

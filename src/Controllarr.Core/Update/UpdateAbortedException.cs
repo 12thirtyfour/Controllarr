@@ -2,7 +2,7 @@ using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Update
 {
-    public class UpdateFailedException : NzbDroneException
+    public class UpdateFailedException : ControllarrException
     {
         public UpdateFailedException(string message, params object[] args)
             : base(message, args)

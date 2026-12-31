@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(106)]
-    public class update_btn_url : NzbDroneMigrationBase
+    public class update_btn_url : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

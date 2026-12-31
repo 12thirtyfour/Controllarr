@@ -7,18 +7,18 @@ using IServiceProvider = Controllarr.Common.IServiceProvider;
 
 namespace Controllarr.Update.UpdateEngine
 {
-    public interface ITerminateNzbDrone
+    public interface ITerminateControllarr
     {
         void Terminate(int processId);
     }
 
-    public class TerminateNzbDrone : ITerminateNzbDrone
+    public class TerminateControllarr : ITerminateControllarr
     {
         private readonly IServiceProvider _serviceProvider;
         private readonly IProcessProvider _processProvider;
         private readonly Logger _logger;
 
-        public TerminateNzbDrone(IServiceProvider serviceProvider, IProcessProvider processProvider, Logger logger)
+        public TerminateControllarr(IServiceProvider serviceProvider, IProcessProvider processProvider, Logger logger)
         {
             _serviceProvider = serviceProvider;
             _processProvider = processProvider;

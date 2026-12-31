@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(220)]
-    public class enable_season_pack_seeding_goal : NzbDroneMigrationBase
+    public class enable_season_pack_seeding_goal : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

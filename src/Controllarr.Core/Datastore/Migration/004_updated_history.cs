@@ -1,10 +1,10 @@
-﻿using Controllarr.Core.Datastore.Migration.Framework;
+using Controllarr.Core.Datastore.Migration.Framework;
 using FluentMigrator;
 
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(4)]
-    public class updated_history : NzbDroneMigrationBase
+    public class updated_history : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

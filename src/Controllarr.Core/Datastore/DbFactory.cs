@@ -21,7 +21,7 @@ namespace Controllarr.Core.Datastore
 
     public class DbFactory : IDbFactory
     {
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(DbFactory));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(DbFactory));
         private readonly IMigrationController _migrationController;
         private readonly IConnectionStringFactory _connectionStringFactory;
         private readonly IDiskProvider _diskProvider;

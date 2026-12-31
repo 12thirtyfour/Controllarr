@@ -24,9 +24,9 @@ namespace Controllarr.Core.Notifications.Prowl
 
         public bool IsValid => !string.IsNullOrWhiteSpace(ApiKey) && Priority >= -2 && Priority <= 2;
 
-        public override NzbDroneValidationResult Validate()
+        public override ControllarrValidationResult Validate()
         {
-            return new NzbDroneValidationResult(Validator.Validate(this));
+            return new ControllarrValidationResult(Validator.Validate(this));
         }
     }
 }

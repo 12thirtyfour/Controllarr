@@ -16,7 +16,7 @@ namespace Controllarr.Core.Parser
 {
     public static class Parser
     {
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(Parser));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(Parser));
 
         private static readonly Regex[] ReportTitleRegex = new[]
             {

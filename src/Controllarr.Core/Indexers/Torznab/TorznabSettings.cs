@@ -59,9 +59,9 @@ namespace Controllarr.Core.Indexers.Torznab
         [FieldDefinition(10, Type = FieldType.Checkbox, Label = "IndexerSettingsRejectTorrentFilesWithBlockedExtensions", HelpText = "IndexerSettingsRejectTorrentFilesWithBlockedExtensionsHelpText")]
         public bool RejectTorrentFilesWithBlockedExtensionsWhileGrabbing { get; set; }
 
-        public override NzbDroneValidationResult Validate()
+        public override ControllarrValidationResult Validate()
         {
-            return new NzbDroneValidationResult(Validator.Validate(this));
+            return new ControllarrValidationResult(Validator.Validate(this));
         }
 
         public bool Equals(TorznabSettings other)

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows.Forms;
 using Controllarr.Common.EnvironmentInfo;
 using Controllarr.Common.Instrumentation;
@@ -12,7 +12,7 @@ namespace Controllarr
 {
     public static class WindowsApp
     {
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(WindowsApp));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(WindowsApp));
 
         public static void Main(string[] args)
         {
@@ -24,7 +24,7 @@ namespace Controllarr
             {
                 var startupArgs = new StartupContext(args);
 
-                NzbDroneLogger.Register(startupArgs, false, true);
+                ControllarrLogger.Register(startupArgs, false, true);
 
                 Bootstrap.Start(args, e => { e.ConfigureServices((_, s) => s.AddSingleton<IHostedService, SystemTrayApp>()); });
             }

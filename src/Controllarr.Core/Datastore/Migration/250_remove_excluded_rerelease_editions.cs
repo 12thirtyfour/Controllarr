@@ -5,7 +5,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(250)]
-    public class remove_excluded_rerelease_editions : NzbDroneMigrationBase
+    public class remove_excluded_rerelease_editions : ControllarrMigrationBase
     {
         private static readonly string[] ExcludedEditionTerms =
         {

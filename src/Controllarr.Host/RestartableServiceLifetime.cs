@@ -15,7 +15,7 @@ namespace Controllarr.Host
     public class RestartableServiceLifetime : IHostLifetime, IDisposable
     {
         private static readonly Lock StaticLock = new();
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(RestartableServiceLifetime));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(RestartableServiceLifetime));
         private static WindowsServiceWrapper _singletonService;
         private static bool _serviceBaseRunCalled;
 

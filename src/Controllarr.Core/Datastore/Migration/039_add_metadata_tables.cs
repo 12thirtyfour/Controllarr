@@ -1,10 +1,10 @@
-﻿using Controllarr.Core.Datastore.Migration.Framework;
+using Controllarr.Core.Datastore.Migration.Framework;
 using FluentMigrator;
 
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(39)]
-    public class add_metadata_tables : NzbDroneMigrationBase
+    public class add_metadata_tables : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

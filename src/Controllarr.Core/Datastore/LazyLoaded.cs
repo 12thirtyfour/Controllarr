@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Text.Json.Serialization;
 using Controllarr.Common.Instrumentation;
 using NLog;
@@ -73,7 +73,7 @@ namespace Controllarr.Core.Datastore
     /// <typeparam name="TChild">The child entity that is being lazy loaded.</typeparam>
     internal class LazyLoaded<TParent, TChild> : LazyLoaded<TChild>
     {
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(LazyLoaded<TParent, TChild>));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(LazyLoaded<TParent, TChild>));
 
         private readonly Func<IDatabase, TParent, TChild> _query;
         private readonly Func<TParent, bool> _condition;

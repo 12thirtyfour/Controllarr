@@ -10,7 +10,7 @@ namespace Controllarr.Core.Notifications
     {
         private static readonly MemberwiseEqualityComparer<TSettings> Comparer = MemberwiseEqualityComparer<TSettings>.ByProperties;
 
-        public abstract NzbDroneValidationResult Validate();
+        public abstract ControllarrValidationResult Validate();
 
         public bool Equals(TSettings other)
         {

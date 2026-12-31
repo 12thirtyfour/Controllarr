@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(152)]
-    public class update_btn_url_to_https : NzbDroneMigrationBase
+    public class update_btn_url_to_https : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

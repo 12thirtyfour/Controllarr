@@ -59,9 +59,9 @@ namespace Controllarr.Core.Download.Clients.DownloadStation
             this.Port = 5000;
         }
 
-        public override NzbDroneValidationResult Validate()
+        public override ControllarrValidationResult Validate()
         {
-            return new NzbDroneValidationResult(Validator.Validate(this));
+            return new ControllarrValidationResult(Validator.Validate(this));
         }
 
         protected override void ApplyLegacyJsonData(IReadOnlyDictionary<string, JsonElement> legacyData)

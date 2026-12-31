@@ -1,4 +1,4 @@
-﻿using Controllarr.Core.Validation;
+using Controllarr.Core.Validation;
 
 namespace Controllarr.Core.ThingiProvider
 {
@@ -6,9 +6,9 @@ namespace Controllarr.Core.ThingiProvider
     {
         public static readonly NullConfig Instance = new NullConfig();
 
-        public NzbDroneValidationResult Validate()
+        public ControllarrValidationResult Validate()
         {
-            return new NzbDroneValidationResult();
+            return new ControllarrValidationResult();
         }
     }
 }

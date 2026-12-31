@@ -28,9 +28,9 @@ namespace Controllarr.Core.Download.Clients.Mega
         [FieldDefinition(2, Label = "Download Path", Type = FieldType.Path, HelpText = "Optional download directory. Defaults to AppData/downloads.")]
         public string DownloadPath { get; set; }
 
-        public override NzbDroneValidationResult Validate()
+        public override ControllarrValidationResult Validate()
         {
-            return new NzbDroneValidationResult(Validator.Validate(this));
+            return new ControllarrValidationResult(Validator.Validate(this));
         }
     }
 }

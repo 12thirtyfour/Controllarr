@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(184)]
-    public class remove_invalid_roksbox_metadata_images : NzbDroneMigrationBase
+    public class remove_invalid_roksbox_metadata_images : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

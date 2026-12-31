@@ -307,7 +307,7 @@ namespace Controllarr.Core.Notifications.CustomScript
 
             if (!_diskProvider.FileExists(Settings.Path))
             {
-                failures.Add(new NzbDroneValidationFailure("Path", _localizationService.GetLocalizedString("NotificationsCustomScriptValidationFileDoesNotExist")));
+                failures.Add(new ControllarrValidationFailure("Path", _localizationService.GetLocalizedString("NotificationsCustomScriptValidationFileDoesNotExist")));
             }
 
             if (failures.Empty())
@@ -323,13 +323,13 @@ namespace Controllarr.Core.Notifications.CustomScript
 
                     if (processOutput.ExitCode != 0)
                     {
-                        failures.Add(new NzbDroneValidationFailure(string.Empty, $"Script exited with code: {processOutput.ExitCode}"));
+                        failures.Add(new ControllarrValidationFailure(string.Empty, $"Script exited with code: {processOutput.ExitCode}"));
                     }
                 }
                 catch (Exception ex)
                 {
                     _logger.Error(ex);
-                    failures.Add(new NzbDroneValidationFailure(string.Empty, ex.Message));
+                    failures.Add(new ControllarrValidationFailure(string.Empty, ex.Message));
                 }
             }
 

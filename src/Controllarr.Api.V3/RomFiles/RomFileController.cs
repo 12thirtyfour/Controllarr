@@ -172,7 +172,7 @@ namespace Controllarr.Api.V3.RomFiles
 
             if (romFile == null)
             {
-                throw new NzbDroneClientException(HttpStatusCode.NotFound, "Episode file not found");
+                throw new ControllarrClientException(HttpStatusCode.NotFound, "ROM file not found");
             }
 
             var series = _seriesService.GetSeries(romFile.PlatformId);

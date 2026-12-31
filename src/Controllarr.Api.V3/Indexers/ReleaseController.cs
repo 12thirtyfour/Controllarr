@@ -76,7 +76,7 @@ namespace Controllarr.Api.V3.Indexers
             {
                 _logger.Debug("Couldn't find requested release in cache, cache timeout probably expired.");
 
-                throw new NzbDroneClientException(HttpStatusCode.NotFound, "Couldn't find requested release in cache, try searching again");
+                throw new ControllarrClientException(HttpStatusCode.NotFound, "Couldn't find requested release in cache, try searching again");
             }
 
             try
@@ -137,7 +137,7 @@ namespace Controllarr.Api.V3.Indexers
 
                         if (episodes.Empty())
                         {
-                            throw new NzbDroneClientException(HttpStatusCode.NotFound, "Unable to parse episodes in the release, will need to be manually provided");
+                            throw new ControllarrClientException(HttpStatusCode.NotFound, "Unable to parse games in the release, will need to be manually provided");
                         }
 
                         remoteGame.Series = series;
@@ -145,7 +145,7 @@ namespace Controllarr.Api.V3.Indexers
                     }
                     else
                     {
-                        throw new NzbDroneClientException(HttpStatusCode.NotFound, "Unable to find matching series and episodes, will need to be manually provided");
+                        throw new ControllarrClientException(HttpStatusCode.NotFound, "Unable to find matching platform and games, will need to be manually provided");
                     }
                 }
                 else if (remoteGame.Episodes.Empty())
@@ -164,7 +164,7 @@ namespace Controllarr.Api.V3.Indexers
 
                 if (remoteGame.Episodes.Empty())
                 {
-                    throw new NzbDroneClientException(HttpStatusCode.NotFound, "Unable to parse episodes in the release, will need to be manually provided");
+                    throw new ControllarrClientException(HttpStatusCode.NotFound, "Unable to parse games in the release, will need to be manually provided");
                 }
 
                 await _downloadService.DownloadReport(remoteGame, release.DownloadClientId);
@@ -172,7 +172,7 @@ namespace Controllarr.Api.V3.Indexers
             catch (ReleaseDownloadException ex)
             {
                 _logger.Error(ex, ex.Message);
-                throw new NzbDroneClientException(HttpStatusCode.Conflict, $"Getting release from indexer failed: {ex.Message}");
+                throw new ControllarrClientException(HttpStatusCode.Conflict, $"Getting release from indexer failed: {ex.Message}");
             }
 
             return release;
@@ -202,7 +202,7 @@ namespace Controllarr.Api.V3.Indexers
 
             if (regionNumber.HasValue)
             {
-                throw new NzbDroneClientException(HttpStatusCode.BadRequest, "platformId and regionNumber must be provided together");
+                throw new ControllarrClientException(HttpStatusCode.BadRequest, "platformId and regionNumber must be provided together");
             }
 
             return await GetRss();
@@ -219,12 +219,12 @@ namespace Controllarr.Api.V3.Indexers
             }
             catch (SearchFailedException ex)
             {
-                throw new NzbDroneClientException(HttpStatusCode.BadRequest, ex.Message);
+                throw new ControllarrClientException(HttpStatusCode.BadRequest, ex.Message);
             }
             catch (Exception ex)
             {
-                _logger.Error(ex, "Episode search failed: " + ex.Message);
-                throw new NzbDroneClientException(HttpStatusCode.InternalServerError, ex.Message);
+                _logger.Error(ex, "Game search failed: " + ex.Message);
+                throw new ControllarrClientException(HttpStatusCode.InternalServerError, ex.Message);
             }
         }
 
@@ -239,12 +239,12 @@ namespace Controllarr.Api.V3.Indexers
             }
             catch (SearchFailedException ex)
             {
-                throw new NzbDroneClientException(HttpStatusCode.BadRequest, ex.Message);
+                throw new ControllarrClientException(HttpStatusCode.BadRequest, ex.Message);
             }
             catch (Exception ex)
             {
-                _logger.Error(ex, "Season search failed: " + ex.Message);
-                throw new NzbDroneClientException(HttpStatusCode.InternalServerError, ex.Message);
+                _logger.Error(ex, "Region search failed: " + ex.Message);
+                throw new ControllarrClientException(HttpStatusCode.InternalServerError, ex.Message);
             }
         }
 
@@ -259,12 +259,12 @@ namespace Controllarr.Api.V3.Indexers
             }
             catch (SearchFailedException ex)
             {
-                throw new NzbDroneClientException(HttpStatusCode.BadRequest, ex.Message);
+                throw new ControllarrClientException(HttpStatusCode.BadRequest, ex.Message);
             }
             catch (Exception ex)
             {
                 _logger.Error(ex, "Platform collection search failed: " + ex.Message);
-                throw new NzbDroneClientException(HttpStatusCode.InternalServerError, ex.Message);
+                throw new ControllarrClientException(HttpStatusCode.InternalServerError, ex.Message);
             }
         }
 

@@ -18,7 +18,7 @@ namespace Controllarr.Core.Download.Clients
         [MemberwiseEqualityIgnore]
         private Dictionary<string, JsonElement> LegacyJsonData { get; set; }
 
-        public abstract NzbDroneValidationResult Validate();
+        public abstract ControllarrValidationResult Validate();
 
         void IJsonOnDeserialized.OnDeserialized()
         {

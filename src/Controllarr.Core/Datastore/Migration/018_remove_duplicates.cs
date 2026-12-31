@@ -8,7 +8,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(18)]
-    public class remove_duplicates : NzbDroneMigrationBase
+    public class remove_duplicates : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

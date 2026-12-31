@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(188)]
-    public class postgres_update_timestamp_columns_to_with_timezone : NzbDroneMigrationBase
+    public class postgres_update_timestamp_columns_to_with_timezone : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

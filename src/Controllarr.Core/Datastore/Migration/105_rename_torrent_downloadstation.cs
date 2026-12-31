@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(105)]
-    public class rename_torrent_downloadstation : NzbDroneMigrationBase
+    public class rename_torrent_downloadstation : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

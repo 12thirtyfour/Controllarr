@@ -1,17 +1,17 @@
-﻿using System;
+using System;
 using Controllarr.Common.Instrumentation;
 using FluentMigrator;
 using NLog;
 
 namespace Controllarr.Core.Datastore.Migration.Framework
 {
-    public abstract class NzbDroneMigrationBase : FluentMigrator.Migration
+    public abstract class ControllarrMigrationBase : FluentMigrator.Migration
     {
         protected readonly Logger _logger;
 
-        protected NzbDroneMigrationBase()
+        protected ControllarrMigrationBase()
         {
-            _logger = NzbDroneLogger.GetLogger(this);
+            _logger = ControllarrLogger.GetLogger(this);
         }
 
         protected virtual void MainDbUpgrade()

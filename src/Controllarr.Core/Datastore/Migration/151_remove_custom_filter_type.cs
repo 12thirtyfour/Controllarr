@@ -1,10 +1,10 @@
-﻿using Controllarr.Core.Datastore.Migration.Framework;
+using Controllarr.Core.Datastore.Migration.Framework;
 using FluentMigrator;
 
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(151)]
-    public class remove_custom_filter_type : NzbDroneMigrationBase
+    public class remove_custom_filter_type : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

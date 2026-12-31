@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(249)]
-    public class purge_legacy_tv_quality_definitions : NzbDroneMigrationBase
+    public class purge_legacy_tv_quality_definitions : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

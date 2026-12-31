@@ -7,7 +7,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
 {
     public class TestTorrentIndexerSettings : ITorrentIndexerSettings
     {
-        public NzbDroneValidationResult Validate()
+        public ControllarrValidationResult Validate()
         {
             throw new NotImplementedException();
         }

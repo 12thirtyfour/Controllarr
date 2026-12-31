@@ -11,7 +11,7 @@ namespace Controllarr.Core.Test.Framework
     [Category("DbMigrationTest")]
     [Category("DbTest")]
     public abstract class MigrationTest<TMigration> : DbTest
-        where TMigration : NzbDroneMigrationBase
+        where TMigration : ControllarrMigrationBase
     {
         protected long MigrationVersion => ((MigrationAttribute)Attribute.GetCustomAttribute(typeof(TMigration), typeof(MigrationAttribute))).Version;
 

@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(258)]
-    public class rename_region_8_miscellaneous : NzbDroneMigrationBase
+    public class rename_region_8_miscellaneous : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

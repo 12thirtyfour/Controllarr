@@ -6,7 +6,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(109)]
-    public class import_extra_files : NzbDroneMigrationBase
+    public class import_extra_files : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Notifications.Slack
 {
-    public class SlackExeption : NzbDroneException
+    public class SlackExeption : ControllarrException
     {
         public SlackExeption(string message)
             : base(message)

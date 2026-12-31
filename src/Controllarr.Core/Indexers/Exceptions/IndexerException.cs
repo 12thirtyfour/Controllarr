@@ -1,8 +1,8 @@
-﻿using Controllarr.Common.Exceptions;
+using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Indexers.Exceptions
 {
-    public class IndexerException : NzbDroneException
+    public class IndexerException : ControllarrException
     {
         private readonly IndexerResponse _indexerResponse;
 

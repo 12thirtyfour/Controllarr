@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(81)]
-    public class move_dot_prefix_to_transmission_category : NzbDroneMigrationBase
+    public class move_dot_prefix_to_transmission_category : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

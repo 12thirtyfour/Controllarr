@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(157)]
-    public class email_multiple_addresses : NzbDroneMigrationBase
+    public class email_multiple_addresses : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

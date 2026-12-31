@@ -5,16 +5,16 @@ using FluentValidation.Results;
 
 namespace Controllarr.Core.Validation
 {
-    public static class NzbDroneValidationExtensions
+    public static class ControllarrValidationExtensions
     {
-        public static NzbDroneValidationResult Filter(this NzbDroneValidationResult result, params string[] fields)
+        public static ControllarrValidationResult Filter(this ControllarrValidationResult result, params string[] fields)
         {
             var failures = result.Failures.Where(v => fields.Contains(v.PropertyName)).ToArray();
 
-            return new NzbDroneValidationResult(failures);
+            return new ControllarrValidationResult(failures);
         }
 
-        public static void ThrowOnError(this NzbDroneValidationResult result)
+        public static void ThrowOnError(this ControllarrValidationResult result)
         {
             if (!result.IsValid)
             {
@@ -24,7 +24,7 @@ namespace Controllarr.Core.Validation
 
         public static bool HasErrors(this List<ValidationFailure> list)
         {
-            return list.Any(item => item is not NzbDroneValidationFailure { IsWarning: true });
+            return list.Any(item => item is not ControllarrValidationFailure { IsWarning: true });
         }
     }
 }

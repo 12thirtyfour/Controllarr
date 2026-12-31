@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Notifications.Ntfy
 {
-    public class NtfyException : NzbDroneException
+    public class NtfyException : ControllarrException
     {
         public NtfyException(string message)
             : base(message)

@@ -74,7 +74,7 @@ namespace Controllarr.Core.Test.MediaFiles.MediaFileDeletionService
         [Test]
         public void should_throw_if_root_folder_does_not_exist()
         {
-            Assert.Throws<NzbDroneClientException>(() => Subject.DeleteEpisodeFile(_series, _romFile));
+            Assert.Throws<ControllarrClientException>(() => Subject.DeleteEpisodeFile(_series, _romFile));
             ExceptionVerification.ExpectedWarns(1);
         }
 
@@ -83,7 +83,7 @@ namespace Controllarr.Core.Test.MediaFiles.MediaFileDeletionService
         {
             GivenRootFolderExists();
 
-            Assert.Throws<NzbDroneClientException>(() => Subject.DeleteEpisodeFile(_series, _romFile));
+            Assert.Throws<ControllarrClientException>(() => Subject.DeleteEpisodeFile(_series, _romFile));
             ExceptionVerification.ExpectedWarns(1);
         }
 
@@ -144,7 +144,7 @@ namespace Controllarr.Core.Test.MediaFiles.MediaFileDeletionService
                   .Setup(s => s.DeleteFile(_romFile.Path, "Series Title"))
                   .Throws(new IOException());
 
-            Assert.Throws<NzbDroneClientException>(() => Subject.DeleteEpisodeFile(_series, _romFile));
+            Assert.Throws<ControllarrClientException>(() => Subject.DeleteEpisodeFile(_series, _romFile));
 
             ExceptionVerification.ExpectedErrors(1);
             Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFile(_romFile.Path, "Series Title"), Times.Once());

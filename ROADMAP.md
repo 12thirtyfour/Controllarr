@@ -6,12 +6,7 @@
 
 ## `v1.0.0` Release Readiness Roadmap
 
-> **Phase A** (CVE patching, dead cloud/Sentry sterilization, CI/installer `Sonarr` cleanup) and **Phase B** (Docker dual-mode/OCI/semver tags & TrueNAS SCALE Community App manifests) are complete and documented in [**CHANGELOG.md**](CHANGELOG.md).
-
-### Phase C — Final Sonarr / NzbDrone / TV Scrub (P1)
-- Rename `NzbDrone*` core classes (`ControllarrValidationResult`, `ControllarrException`, `ControllarrLogger`, `ControllarrClientException`, etc.).
-- Scrub remaining user-facing TV error strings in API controllers (`RomFileController`, `ReleaseController`) and dead TV keys/placeholders in `en.json`.
-- Rename `AddSkyhookData` and sweep remaining `Series`/`Episode`/`Season` identifiers across backend C# and frontend TypeScript.
+> **Phase A** (CVE patching, dead cloud/Sentry sterilization, CI/installer `Sonarr` cleanup), **Phase B** (Docker dual-mode/OCI/semver tags & TrueNAS SCALE Community App manifests), and **Phase C** (`NzbDrone*` → `Controllarr*` renames, API TV message scrub, dead `en.json` key cleanup) are complete and documented in [**CHANGELOG.md**](CHANGELOG.md).
 
 ### Phase D — Orphan Cleanup, Safe Dependency Updates & Release Gate (P1)
 - Remove unused npm dependencies (`react-async-script`, `react-measure`, `react-slider`, unused `@fontsource/*`, `react-google-recaptcha` if unused) and audit legacy helper scripts (`scripts/docs.sh`, `scripts/verify-env.sh`).

@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(251)]
-    public class migrate_htgdb_region_sorting : NzbDroneMigrationBase
+    public class migrate_htgdb_region_sorting : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

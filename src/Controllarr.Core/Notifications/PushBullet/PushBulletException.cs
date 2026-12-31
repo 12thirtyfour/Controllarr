@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Notifications.PushBullet
 {
-    public class PushBulletException : NzbDroneException
+    public class PushBulletException : ControllarrException
     {
         public PushBulletException(string message)
             : base(message)

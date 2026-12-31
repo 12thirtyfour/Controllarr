@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(150)]
-    public class add_scene_mapping_origin : NzbDroneMigrationBase
+    public class add_scene_mapping_origin : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

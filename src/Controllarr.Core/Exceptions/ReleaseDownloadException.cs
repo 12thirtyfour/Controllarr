@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using Controllarr.Common.Exceptions;
 using Controllarr.Core.Parser.Model;
 
 namespace Controllarr.Core.Exceptions
 {
-    public class ReleaseDownloadException : NzbDroneException
+    public class ReleaseDownloadException : ControllarrException
     {
         public ReleaseInfo Release { get; set; }
 

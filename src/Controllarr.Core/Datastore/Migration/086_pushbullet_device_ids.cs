@@ -9,7 +9,7 @@ using Newtonsoft.Json.Linq;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(86)]
-    public class pushbullet_device_ids : NzbDroneMigrationBase
+    public class pushbullet_device_ids : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

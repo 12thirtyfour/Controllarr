@@ -1,10 +1,10 @@
-﻿using Controllarr.Core.Datastore.Migration.Framework;
+using Controllarr.Core.Datastore.Migration.Framework;
 using FluentMigrator;
 
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(26)]
-    public class add_config_contract_to_notifications : NzbDroneMigrationBase
+    public class add_config_contract_to_notifications : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

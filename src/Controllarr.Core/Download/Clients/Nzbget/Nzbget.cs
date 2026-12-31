@@ -307,7 +307,7 @@ namespace Controllarr.Core.Download.Clients.Nzbget
 
             if (!Settings.RomCategory.IsNullOrWhiteSpace() && !categories.Any(v => v.Name == Settings.RomCategory))
             {
-                return new NzbDroneValidationFailure("RomCategory", _localizationService.GetLocalizedString("DownloadClientValidationCategoryMissing"))
+                return new ControllarrValidationFailure("RomCategory", _localizationService.GetLocalizedString("DownloadClientValidationCategoryMissing"))
                 {
                     InfoLink = _proxy.GetBaseUrl(Settings),
                     DetailedDescription = _localizationService.GetLocalizedString("DownloadClientValidationCategoryMissingDetail", new Dictionary<string, object> { { "clientName", Name } })
@@ -324,7 +324,7 @@ namespace Controllarr.Core.Download.Clients.Nzbget
             var keepHistory = config.GetValueOrDefault("KeepHistory", "7");
             if (!int.TryParse(keepHistory, NumberStyles.None, CultureInfo.InvariantCulture, out var value) || value == 0)
             {
-                return new NzbDroneValidationFailure(string.Empty, _localizationService.GetLocalizedString("DownloadClientNzbgetValidationKeepHistoryZero"))
+                return new ControllarrValidationFailure(string.Empty, _localizationService.GetLocalizedString("DownloadClientNzbgetValidationKeepHistoryZero"))
                 {
                     InfoLink = _proxy.GetBaseUrl(Settings),
                     DetailedDescription = _localizationService.GetLocalizedString("DownloadClientNzbgetValidationKeepHistoryZeroDetail")
@@ -332,7 +332,7 @@ namespace Controllarr.Core.Download.Clients.Nzbget
             }
             else if (value > 25000)
             {
-                return new NzbDroneValidationFailure(string.Empty, _localizationService.GetLocalizedString("DownloadClientNzbgetValidationKeepHistoryOverMax"))
+                return new ControllarrValidationFailure(string.Empty, _localizationService.GetLocalizedString("DownloadClientNzbgetValidationKeepHistoryOverMax"))
                 {
                     InfoLink = _proxy.GetBaseUrl(Settings),
                     DetailedDescription = _localizationService.GetLocalizedString("DownloadClientNzbgetValidationKeepHistoryOverMaxDetail")

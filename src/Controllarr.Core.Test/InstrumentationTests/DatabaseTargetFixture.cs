@@ -28,7 +28,7 @@ namespace Controllarr.Core.Test.InstrumentationTests
 
             LogManager.ReconfigExistingLoggers();
 
-            _logger = NzbDroneLogger.GetLogger(this);
+            _logger = ControllarrLogger.GetLogger(this);
 
             _uniqueMessage = "Unique message: " + Guid.NewGuid();
         }

@@ -33,7 +33,7 @@ namespace Controllarr.Common.EnvironmentInfo
             _startupContext = startupContext;
             _diskProvider = diskProvider;
             _diskTransferService = diskTransferService;
-            _logger = NzbDroneLogger.GetLogger(this);
+            _logger = ControllarrLogger.GetLogger(this);
         }
 
         public void Register()

@@ -10,7 +10,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(70)]
-    public class delay_profile : NzbDroneMigrationBase
+    public class delay_profile : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

@@ -1,8 +1,8 @@
-﻿using Controllarr.Common.Exceptions;
+using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Common.Disk
 {
-    public class NotParentException : NzbDroneException
+    public class NotParentException : ControllarrException
     {
         public NotParentException(string message, params object[] args)
             : base(message, args)

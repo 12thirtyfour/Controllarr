@@ -11,7 +11,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(111)]
-    public class create_language_profiles : NzbDroneMigrationBase
+    public class create_language_profiles : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Messaging.Commands
 {
-    public class CommandFailedException : NzbDroneException
+    public class CommandFailedException : ControllarrException
     {
         public CommandFailedException(string message, params object[] args)
             : base(message, args)

@@ -5,6 +5,6 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
 {
     public class TestTorrentClientSettings : DownloadClientSettingsBase<TestTorrentClientSettings>
     {
-        public override NzbDroneValidationResult Validate() => new();
+        public override ControllarrValidationResult Validate() => new();
     }
 }

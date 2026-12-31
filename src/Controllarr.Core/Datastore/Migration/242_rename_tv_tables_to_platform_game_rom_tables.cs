@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(242)]
-    public class rename_tv_tables_to_platform_game_rom_tables : NzbDroneMigrationBase
+    public class rename_tv_tables_to_platform_game_rom_tables : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

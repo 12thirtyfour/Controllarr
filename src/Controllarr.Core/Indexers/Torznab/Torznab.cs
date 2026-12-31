@@ -138,7 +138,7 @@ namespace Controllarr.Core.Indexers.Torznab
                 Settings.BaseUrl.Contains("/torznab/all") ||
                 Settings.BaseUrl.Contains("/api/v2.0/indexers/all/results/torznab"))
             {
-                return new NzbDroneValidationFailure("ApiPath", _localizationService.GetLocalizedString("IndexerValidationJackettAllNotSupported"))
+                return new ControllarrValidationFailure("ApiPath", _localizationService.GetLocalizedString("IndexerValidationJackettAllNotSupported"))
                 {
                     IsWarning = true,
                     DetailedDescription = _localizationService.GetLocalizedString("IndexerValidationJackettAllNotSupportedHelpText")

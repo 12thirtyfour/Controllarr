@@ -9,7 +9,7 @@ using Newtonsoft.Json.Linq;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(210)]
-    public class add_monitored_seasons_filter : NzbDroneMigrationBase
+    public class add_monitored_seasons_filter : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Notifications.Webhook
 {
-    public class WebhookException : NzbDroneException
+    public class WebhookException : ControllarrException
     {
         public WebhookException(string message)
             : base(message)

@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(244)]
-    public class purge_pc_and_other_categories_from_indexers : NzbDroneMigrationBase
+    public class purge_pc_and_other_categories_from_indexers : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

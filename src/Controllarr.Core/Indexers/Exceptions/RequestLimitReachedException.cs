@@ -3,7 +3,7 @@ using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Indexers.Exceptions
 {
-    public class RequestLimitReachedException : NzbDroneException
+    public class RequestLimitReachedException : ControllarrException
     {
         public TimeSpan RetryAfter { get; private set; }
 

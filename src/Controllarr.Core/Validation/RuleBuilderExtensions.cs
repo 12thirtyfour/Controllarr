@@ -100,7 +100,7 @@ namespace Controllarr.Core.Validation
 
         public static IRuleBuilderOptions<T, TProp> AsWarning<T, TProp>(this IRuleBuilderOptions<T, TProp> ruleBuilder)
         {
-            return ruleBuilder.WithState(v => NzbDroneValidationState.Warning);
+            return ruleBuilder.WithState(v => ControllarrValidationState.Warning);
         }
 
         public static IRuleBuilderOptions<T, string> StartsOrEndsWithControllarr<T>(this IRuleBuilder<T, string> ruleBuilder)

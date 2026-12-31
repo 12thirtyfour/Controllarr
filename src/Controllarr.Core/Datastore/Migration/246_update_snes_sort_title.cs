@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(246)]
-    public class update_snes_sort_title : NzbDroneMigrationBase
+    public class update_snes_sort_title : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

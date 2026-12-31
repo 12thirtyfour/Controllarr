@@ -3,7 +3,7 @@ using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Notifications.Discord
 {
-    public class DiscordException : NzbDroneException
+    public class DiscordException : ControllarrException
     {
         public DiscordException(string message)
             : base(message)

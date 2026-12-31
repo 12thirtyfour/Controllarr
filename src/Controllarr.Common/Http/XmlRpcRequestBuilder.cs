@@ -12,7 +12,7 @@ namespace Controllarr.Common.Http
     {
         public static string XmlRpcContentType = "text/xml";
 
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(XmlRpcRequestBuilder));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(XmlRpcRequestBuilder));
 
         public string XmlMethod { get; private set; }
         public List<object> XmlParameters { get; private set; }

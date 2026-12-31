@@ -14,7 +14,7 @@ namespace Controllarr.Windows.Disk
 {
     public class DiskProvider : DiskProviderBase
     {
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(DiskProvider));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(DiskProvider));
 
         [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Auto)]
         [return: MarshalAs(UnmanagedType.Bool)]

@@ -3,7 +3,7 @@ using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Notifications.Mailgun
 {
-    public class MailgunException : NzbDroneException
+    public class MailgunException : ControllarrException
     {
         public MailgunException(string message)
             : base(message)

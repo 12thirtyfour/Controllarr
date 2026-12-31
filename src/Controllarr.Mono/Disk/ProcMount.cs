@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using Controllarr.Common.Disk;
 using Controllarr.Common.Extensions;
@@ -10,7 +10,7 @@ namespace Controllarr.Mono.Disk
 {
     public class ProcMount : IMount
     {
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(ProcMount));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(ProcMount));
         private readonly UnixDriveInfo _unixDriveInfo;
 
         public ProcMount(DriveType driveType, string name, string mount, string type, MountOptions mountOptions)

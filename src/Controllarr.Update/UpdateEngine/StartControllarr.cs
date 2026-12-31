@@ -9,19 +9,19 @@ using IServiceProvider = Controllarr.Common.IServiceProvider;
 
 namespace Controllarr.Update.UpdateEngine
 {
-    public interface IStartNzbDrone
+    public interface IStartControllarr
     {
         void Start(AppType appType, string installationFolder);
     }
 
-    public class StartNzbDrone : IStartNzbDrone
+    public class StartControllarr : IStartControllarr
     {
         private readonly IServiceProvider _serviceProvider;
         private readonly IProcessProvider _processProvider;
         private readonly IStartupContext _startupContext;
         private readonly Logger _logger;
 
-        public StartNzbDrone(IServiceProvider serviceProvider, IProcessProvider processProvider, IStartupContext startupContext, Logger logger)
+        public StartControllarr(IServiceProvider serviceProvider, IProcessProvider processProvider, IStartupContext startupContext, Logger logger)
         {
             _serviceProvider = serviceProvider;
             _processProvider = processProvider;

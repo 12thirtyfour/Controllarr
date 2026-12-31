@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Notifications.Join
 {
-    public class JoinException : NzbDroneException
+    public class JoinException : ControllarrException
     {
         public JoinException(string message)
             : base(message)

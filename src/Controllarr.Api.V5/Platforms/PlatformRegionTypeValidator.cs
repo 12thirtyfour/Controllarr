@@ -15,7 +15,7 @@ public class PlatformRegionTypeValidator : PropertyValidator
         _mediaFileService = mediaFileService;
     }
 
-    protected override string GetDefaultMessageTemplate() => "Unable to change Season Type for a platform with ROM files";
+    protected override string GetDefaultMessageTemplate() => "Unable to change Region Type for a platform with ROM files";
 
     protected override bool IsValid(PropertyValidatorContext context)
     {

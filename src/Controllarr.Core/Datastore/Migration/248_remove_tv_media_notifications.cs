@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(248)]
-    public class remove_tv_media_notifications : NzbDroneMigrationBase
+    public class remove_tv_media_notifications : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

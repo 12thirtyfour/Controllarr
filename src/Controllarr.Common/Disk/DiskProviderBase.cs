@@ -13,7 +13,7 @@ namespace Controllarr.Common.Disk
 {
     public abstract class DiskProviderBase : IDiskProvider
     {
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(DiskProviderBase));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(DiskProviderBase));
 
         public static StringComparison PathStringComparison
         {

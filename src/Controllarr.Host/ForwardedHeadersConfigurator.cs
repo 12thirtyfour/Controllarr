@@ -12,7 +12,7 @@ namespace Controllarr.Host
 {
     public static class ForwardedHeadersConfigurator
     {
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(ForwardedHeadersConfigurator));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(ForwardedHeadersConfigurator));
 
         public static void Configure(ForwardedHeadersOptions options, IConfigFileProvider configFileProvider)
         {

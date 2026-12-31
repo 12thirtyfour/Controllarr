@@ -9,7 +9,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(85)]
-    public class expand_transmission_urlbase : NzbDroneMigrationBase
+    public class expand_transmission_urlbase : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

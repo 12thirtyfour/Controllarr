@@ -11,7 +11,7 @@ using Newtonsoft.Json;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(51)]
-    public class download_client_import : NzbDroneMigrationBase
+    public class download_client_import : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

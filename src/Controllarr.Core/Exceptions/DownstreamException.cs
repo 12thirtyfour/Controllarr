@@ -1,9 +1,9 @@
-﻿using System.Net;
+using System.Net;
 using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Exceptions
 {
-    public class DownstreamException : NzbDroneException
+    public class DownstreamException : ControllarrException
     {
         public HttpStatusCode StatusCode { get; private set; }
 

@@ -13,7 +13,7 @@ namespace Controllarr.Core.Datastore.Migration
 
         public DatabaseEngineVersionCheck()
         {
-            _logger = NzbDroneLogger.GetLogger(this);
+            _logger = ControllarrLogger.GetLogger(this);
         }
 
         public override void Up()

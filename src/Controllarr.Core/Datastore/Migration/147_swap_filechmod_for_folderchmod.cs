@@ -7,7 +7,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(147)]
-    public class swap_filechmod_for_folderchmod : NzbDroneMigrationBase
+    public class swap_filechmod_for_folderchmod : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

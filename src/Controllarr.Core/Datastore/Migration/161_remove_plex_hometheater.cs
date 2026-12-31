@@ -8,7 +8,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(161)]
-    public class remove_plex_hometheatre : NzbDroneMigrationBase
+    public class remove_plex_hometheatre : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

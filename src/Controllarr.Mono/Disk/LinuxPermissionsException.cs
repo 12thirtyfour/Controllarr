@@ -1,8 +1,8 @@
-﻿using Controllarr.Common.Exceptions;
+using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Mono.Disk
 {
-    public class LinuxPermissionsException : NzbDroneException
+    public class LinuxPermissionsException : ControllarrException
     {
         public LinuxPermissionsException(string message, params object[] args)
             : base(message, args)

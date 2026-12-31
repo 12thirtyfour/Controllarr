@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(160)]
-    public class rename_blacklist_to_blocklist : NzbDroneMigrationBase
+    public class rename_blacklist_to_blocklist : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

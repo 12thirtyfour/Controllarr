@@ -1,10 +1,10 @@
-﻿using Controllarr.Core.Datastore.Migration.Framework;
+using Controllarr.Core.Datastore.Migration.Framework;
 using FluentMigrator;
 
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(19)]
-    public class restore_unique_constraints : NzbDroneMigrationBase
+    public class restore_unique_constraints : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

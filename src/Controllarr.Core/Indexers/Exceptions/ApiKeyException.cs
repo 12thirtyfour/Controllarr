@@ -1,8 +1,8 @@
-﻿using Controllarr.Common.Exceptions;
+using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Indexers.Exceptions
 {
-    public class ApiKeyException : NzbDroneException
+    public class ApiKeyException : ControllarrException
     {
         public ApiKeyException(string message, params object[] args)
             : base(message, args)

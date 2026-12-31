@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(54)]
-    public class rename_profiles : NzbDroneMigrationBase
+    public class rename_profiles : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

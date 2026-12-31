@@ -33,7 +33,7 @@ namespace Controllarr.Host
 {
     public static class Bootstrap
     {
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(Bootstrap));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(Bootstrap));
 
         public static readonly List<string> ASSEMBLIES = new()
         {
@@ -132,7 +132,7 @@ namespace Controllarr.Host
                 if (shouldRestart)
                 {
                     Logger.Info("Application restart requested, reinitializing host");
-                    NzbDroneLogger.ResetAllTargets(startupContext, false, true);
+                    ControllarrLogger.ResetAllTargets(startupContext, false, true);
                     Thread.Sleep(1000);
                 }
             }

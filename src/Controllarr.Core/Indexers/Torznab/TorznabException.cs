@@ -1,8 +1,8 @@
-﻿using Controllarr.Common.Exceptions;
+using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Indexers.Torznab
 {
-    public class TorznabException : NzbDroneException
+    public class TorznabException : ControllarrException
     {
         public TorznabException(string message, params object[] args)
             : base(message, args)

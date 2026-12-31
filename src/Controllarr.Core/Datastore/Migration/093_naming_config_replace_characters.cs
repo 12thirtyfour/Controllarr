@@ -1,10 +1,10 @@
-﻿using Controllarr.Core.Datastore.Migration.Framework;
+using Controllarr.Core.Datastore.Migration.Framework;
 using FluentMigrator;
 
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(93)]
-    public class naming_config_replace_illegal_characters : NzbDroneMigrationBase
+    public class naming_config_replace_illegal_characters : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

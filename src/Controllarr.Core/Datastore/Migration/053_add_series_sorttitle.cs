@@ -5,7 +5,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(53)]
-    public class add_series_sorttitle : NzbDroneMigrationBase
+    public class add_series_sorttitle : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

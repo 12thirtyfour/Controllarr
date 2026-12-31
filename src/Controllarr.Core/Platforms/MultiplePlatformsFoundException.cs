@@ -3,7 +3,7 @@ using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Platforms
 {
-    public class MultiplePlatformsFoundException : NzbDroneException
+    public class MultiplePlatformsFoundException : ControllarrException
     {
         public List<Platform> Series { get; set; }
 

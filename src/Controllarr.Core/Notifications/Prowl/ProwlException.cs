@@ -3,7 +3,7 @@ using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Notifications.Prowl
 {
-    public class ProwlException : NzbDroneException
+    public class ProwlException : ControllarrException
     {
         public ProwlException(string message)
             : base(message)

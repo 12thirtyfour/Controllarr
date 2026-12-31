@@ -18,7 +18,7 @@ namespace Controllarr.Common.EnvironmentInfo
     {
         private readonly Environment.SpecialFolder _dataSpecialFolder = Environment.SpecialFolder.CommonApplicationData;
 
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(AppFolderInfo));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(AppFolderInfo));
 
         public AppFolderInfo(IStartupContext startupContext)
         {

@@ -16,9 +16,9 @@ namespace Controllarr.Core.Test.NotificationTests
     {
         private class TestSetting : NotificationSettingsBase<TestSetting>
         {
-            public override NzbDroneValidationResult Validate()
+            public override ControllarrValidationResult Validate()
             {
-                return new NzbDroneValidationResult();
+                return new ControllarrValidationResult();
             }
         }
 

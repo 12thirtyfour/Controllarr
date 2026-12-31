@@ -16,7 +16,7 @@ public interface ICachedIndexerSettingsProvider
 
 public class CachedIndexerSettingsProvider : ICachedIndexerSettingsProvider, IHandle<ProviderUpdatedEvent<IIndexer>>, IHandle<ProviderDeletedEvent<IIndexer>>
 {
-    private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(CachedIndexerSettingsProvider));
+    private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(CachedIndexerSettingsProvider));
 
     private readonly IIndexerFactory _indexerFactory;
     private readonly ICached<CachedIndexerSettings> _cache;

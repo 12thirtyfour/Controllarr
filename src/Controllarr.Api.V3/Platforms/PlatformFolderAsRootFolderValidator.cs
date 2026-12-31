@@ -15,7 +15,7 @@ namespace Controllarr.Api.V3.Platforms
             _fileNameBuilder = fileNameBuilder;
         }
 
-        protected override string GetDefaultMessageTemplate() => "Root folder path '{rootFolderPath}' contains series folder '{seriesFolder}'";
+        protected override string GetDefaultMessageTemplate() => "Root folder path '{rootFolderPath}' contains platform folder '{platformFolder}'";
 
         protected override bool IsValid(PropertyValidatorContext context)
         {
@@ -41,7 +41,7 @@ namespace Controllarr.Api.V3.Platforms
             var seriesFolder = _fileNameBuilder.GetSeriesFolder(series);
 
             context.MessageFormatter.AppendArgument("rootFolderPath", rootFolderPath);
-            context.MessageFormatter.AppendArgument("seriesFolder", seriesFolder);
+            context.MessageFormatter.AppendArgument("platformFolder", seriesFolder);
 
             if (seriesFolder == rootFolder)
             {

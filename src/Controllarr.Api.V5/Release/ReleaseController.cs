@@ -93,12 +93,12 @@ public class ReleaseController : RestController<ReleaseResource>
         {
             _logger.Debug("Couldn't find requested release in cache, cache timeout probably expired.");
 
-            throw new NzbDroneClientException(HttpStatusCode.NotFound, "Couldn't find requested release in cache, try searching again");
+            throw new ControllarrClientException(HttpStatusCode.NotFound, "Couldn't find requested release in cache, try searching again");
         }
 
         if (remoteGame.Release.RequiresCredentials && remoteGame.Release.MissingCredentials)
         {
-            throw new NzbDroneClientException(HttpStatusCode.BadRequest, "Download requires credentials (S3 Access/Secret Key) which are not configured");
+            throw new ControllarrClientException(HttpStatusCode.BadRequest, "Download requires credentials (S3 Access/Secret Key) which are not configured");
         }
 
         try
@@ -148,7 +148,7 @@ public class ReleaseController : RestController<ReleaseResource>
 
                     if (episodes.Empty())
                     {
-                        throw new NzbDroneClientException(HttpStatusCode.NotFound, "Unable to parse episodes in the release, will need to be manually provided");
+                        throw new ControllarrClientException(HttpStatusCode.NotFound, "Unable to parse games in the release, will need to be manually provided");
                     }
 
                     remoteGame.Series = series;
@@ -156,7 +156,7 @@ public class ReleaseController : RestController<ReleaseResource>
                 }
                 else
                 {
-                    throw new NzbDroneClientException(HttpStatusCode.NotFound, "Unable to find matching series and episodes, will need to be manually provided");
+                    throw new ControllarrClientException(HttpStatusCode.NotFound, "Unable to find matching platform and games, will need to be manually provided");
                 }
             }
             else if (remoteGame.Episodes.Empty())
@@ -175,7 +175,7 @@ public class ReleaseController : RestController<ReleaseResource>
 
             if (remoteGame.Episodes.Empty())
             {
-                throw new NzbDroneClientException(HttpStatusCode.NotFound, "Unable to parse episodes in the release, will need to be manually provided");
+                throw new ControllarrClientException(HttpStatusCode.NotFound, "Unable to parse games in the release, will need to be manually provided");
             }
 
             await _downloadService.DownloadReport(remoteGame, release.Override?.DownloadClientId);
@@ -183,7 +183,7 @@ public class ReleaseController : RestController<ReleaseResource>
         catch (ReleaseDownloadException ex)
         {
             _logger.Error(ex, ex.Message);
-            throw new NzbDroneClientException(HttpStatusCode.Conflict, $"Getting release from indexer failed: {ex.Message}");
+            throw new ControllarrClientException(HttpStatusCode.Conflict, $"Getting release from indexer failed: {ex.Message}");
         }
 
         return TypedResults.Ok(release);
@@ -210,7 +210,7 @@ public class ReleaseController : RestController<ReleaseResource>
 
         if (regionNumber.HasValue)
         {
-            throw new NzbDroneClientException(HttpStatusCode.BadRequest, "platformId and regionNumber must be provided together");
+            throw new ControllarrClientException(HttpStatusCode.BadRequest, "platformId and regionNumber must be provided together");
         }
 
         return TypedResults.Ok(await GetRss());
@@ -228,12 +228,12 @@ public class ReleaseController : RestController<ReleaseResource>
         }
         catch (SearchFailedException ex)
         {
-            throw new NzbDroneClientException(HttpStatusCode.BadRequest, ex.Message);
+            throw new ControllarrClientException(HttpStatusCode.BadRequest, ex.Message);
         }
         catch (Exception ex)
         {
             _logger.Error(ex, "Game search failed: " + ex.Message);
-            throw new NzbDroneClientException(HttpStatusCode.InternalServerError, ex.Message);
+            throw new ControllarrClientException(HttpStatusCode.InternalServerError, ex.Message);
         }
     }
 
@@ -249,12 +249,12 @@ public class ReleaseController : RestController<ReleaseResource>
         }
         catch (SearchFailedException ex)
         {
-            throw new NzbDroneClientException(HttpStatusCode.BadRequest, ex.Message);
+            throw new ControllarrClientException(HttpStatusCode.BadRequest, ex.Message);
         }
         catch (Exception ex)
         {
             _logger.Error(ex, "Region search failed: " + ex.Message);
-            throw new NzbDroneClientException(HttpStatusCode.InternalServerError, ex.Message);
+            throw new ControllarrClientException(HttpStatusCode.InternalServerError, ex.Message);
         }
     }
 
@@ -270,12 +270,12 @@ public class ReleaseController : RestController<ReleaseResource>
         }
         catch (SearchFailedException ex)
         {
-            throw new NzbDroneClientException(HttpStatusCode.BadRequest, ex.Message);
+            throw new ControllarrClientException(HttpStatusCode.BadRequest, ex.Message);
         }
         catch (Exception ex)
         {
             _logger.Error(ex, "Platform collection search failed: " + ex.Message);
-            throw new NzbDroneClientException(HttpStatusCode.InternalServerError, ex.Message);
+            throw new ControllarrClientException(HttpStatusCode.InternalServerError, ex.Message);
         }
     }
 

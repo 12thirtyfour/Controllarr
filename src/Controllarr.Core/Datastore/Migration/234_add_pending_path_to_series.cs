@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration;
 
 [Migration(234)]
-public class add_pending_path_to_series : NzbDroneMigrationBase
+public class add_pending_path_to_series : ControllarrMigrationBase
 {
     protected override void MainDbUpgrade()
     {

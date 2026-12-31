@@ -187,7 +187,7 @@ namespace Controllarr.Core.Test.IndexerTests.TorznabTests
                 .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Method == HttpMethod.Get)))
                 .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), recentFeed));
 
-            var result = new NzbDroneValidationResult(Subject.Test());
+            var result = new ControllarrValidationResult(Subject.Test());
             result.IsValid.Should().BeTrue();
             result.HasWarnings.Should().BeTrue();
         }
@@ -204,7 +204,7 @@ namespace Controllarr.Core.Test.IndexerTests.TorznabTests
 
             (Subject.Definition.Settings as TorznabSettings).ApiPath = apiPath;
 
-            var result = new NzbDroneValidationResult(Subject.Test());
+            var result = new ControllarrValidationResult(Subject.Test());
             result.IsValid.Should().BeTrue();
             result.HasWarnings.Should().BeTrue();
         }

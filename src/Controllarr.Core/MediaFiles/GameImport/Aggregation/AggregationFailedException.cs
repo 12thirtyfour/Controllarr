@@ -3,7 +3,7 @@ using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.MediaFiles.GameImport.Aggregation
 {
-    public class AugmentingFailedException : NzbDroneException
+    public class AugmentingFailedException : ControllarrException
     {
         public AugmentingFailedException(string message, params object[] args)
             : base(message, args)

@@ -1,10 +1,10 @@
-﻿using Controllarr.Core.Datastore.Migration.Framework;
+using Controllarr.Core.Datastore.Migration.Framework;
 using FluentMigrator;
 
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(172)]
-    public class add_SeasonSearchMaximumSingleEpisodeAge_to_indexers : NzbDroneMigrationBase
+    public class add_SeasonSearchMaximumSingleEpisodeAge_to_indexers : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

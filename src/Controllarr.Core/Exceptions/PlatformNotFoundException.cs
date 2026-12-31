@@ -2,7 +2,7 @@ using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Exceptions
 {
-    public class PlatformNotFoundException : NzbDroneException
+    public class PlatformNotFoundException : ControllarrException
     {
         public int CatalogId { get; set; }
 

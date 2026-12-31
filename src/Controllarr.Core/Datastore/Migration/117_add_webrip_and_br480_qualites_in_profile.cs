@@ -10,7 +10,7 @@ using Newtonsoft.Json;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(117)]
-    public class add_webrip_and_br480_qualites_in_profile : NzbDroneMigrationBase
+    public class add_webrip_and_br480_qualites_in_profile : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

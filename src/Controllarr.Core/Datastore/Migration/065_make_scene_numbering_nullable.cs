@@ -5,7 +5,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(65)]
-    public class make_scene_numbering_nullable : NzbDroneMigrationBase
+    public class make_scene_numbering_nullable : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

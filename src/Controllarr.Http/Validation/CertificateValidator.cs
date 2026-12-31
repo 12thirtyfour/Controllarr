@@ -10,7 +10,7 @@ namespace Controllarr.Http.Validation;
 
 public class CertificateValidator : PropertyValidator
 {
-    private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(CertificateValidator));
+    private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(CertificateValidator));
 
     private readonly Func<string, string> _resolvePassword;
 

@@ -10,7 +10,7 @@ using Newtonsoft.Json;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(207)]
-    public class add_size_to_quality_profiles : NzbDroneMigrationBase
+    public class add_size_to_quality_profiles : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

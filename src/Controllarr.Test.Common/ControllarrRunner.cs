@@ -16,7 +16,7 @@ using RestSharp;
 
 namespace Controllarr.Test.Common
 {
-    public class NzbDroneRunner
+    public class ControllarrRunner
     {
         private readonly IProcessProvider _processProvider;
         private readonly IRestClient _restClient;
@@ -29,7 +29,7 @@ namespace Controllarr.Test.Common
         public int Port { get; private set; }
         public string XemMockUrl { get; set; }
 
-        public NzbDroneRunner(Logger logger, PostgresOptions postgresOptions, int port = 7050)
+        public ControllarrRunner(Logger logger, PostgresOptions postgresOptions, int port = 7050)
         {
             _processProvider = new ProcessProvider(logger);
             _restClient = new RestClient($"http://localhost:{port}/api/v3");

@@ -14,7 +14,7 @@ namespace Controllarr.Console
 {
     public static class ConsoleApp
     {
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(ConsoleApp));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(ConsoleApp));
 
         private enum ExitCodes
         {
@@ -34,7 +34,7 @@ namespace Controllarr.Console
                 startupArgs = new StartupContext(args);
                 try
                 {
-                    NzbDroneLogger.Register(startupArgs, false, true);
+                    ControllarrLogger.Register(startupArgs, false, true);
                 }
                 catch (Exception ex)
                 {

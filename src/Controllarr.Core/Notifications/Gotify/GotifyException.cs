@@ -3,7 +3,7 @@ using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Notifications.Gotify
 {
-    public class GotifyException : NzbDroneException
+    public class GotifyException : ControllarrException
     {
         public GotifyException(string message)
             : base(message)

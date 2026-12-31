@@ -16,7 +16,7 @@ namespace Controllarr.Core.Datastore
     {
         private readonly IDiskProvider _diskProvider;
         private readonly IAppFolderInfo _appFolderInfo;
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(DatabaseRestorationService));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(DatabaseRestorationService));
 
         public DatabaseRestorationService(IDiskProvider diskProvider, IAppFolderInfo appFolderInfo)
         {

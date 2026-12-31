@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Download.Clients
 {
-    public class DownloadClientException : NzbDroneException
+    public class DownloadClientException : ControllarrException
     {
         public DownloadClientException(string message, params object[] args)
             : base(string.Format(message, args))

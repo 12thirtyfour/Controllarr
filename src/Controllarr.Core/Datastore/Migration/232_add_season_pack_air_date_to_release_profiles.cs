@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration;
 
 [Migration(232)]
-public class add_season_pack_air_date_to_release_profiles : NzbDroneMigrationBase
+public class add_season_pack_air_date_to_release_profiles : ControllarrMigrationBase
 {
     protected override void MainDbUpgrade()
     {

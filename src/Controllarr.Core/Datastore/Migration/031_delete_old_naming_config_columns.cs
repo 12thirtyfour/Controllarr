@@ -1,10 +1,10 @@
-﻿using Controllarr.Core.Datastore.Migration.Framework;
+using Controllarr.Core.Datastore.Migration.Framework;
 using FluentMigrator;
 
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(31)]
-    public class delete_old_naming_config_columns : NzbDroneMigrationBase
+    public class delete_old_naming_config_columns : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

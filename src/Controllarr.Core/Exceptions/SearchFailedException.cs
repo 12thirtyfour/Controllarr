@@ -1,8 +1,8 @@
-﻿using Controllarr.Common.Exceptions;
+using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Exceptions
 {
-    public class SearchFailedException : NzbDroneException
+    public class SearchFailedException : ControllarrException
     {
         public SearchFailedException(string message)
             : base(message)

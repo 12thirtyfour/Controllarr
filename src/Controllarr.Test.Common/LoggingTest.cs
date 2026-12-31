@@ -13,7 +13,7 @@ namespace Controllarr.Test.Common
 {
     public abstract class LoggingTest
     {
-        protected static readonly Logger TestLogger = NzbDroneLogger.GetLogger("TestLogger");
+        protected static readonly Logger TestLogger = ControllarrLogger.GetLogger("TestLogger");
 
         protected static void InitLogging()
         {

@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(254)]
-    public class add_file_hash_cache_table : NzbDroneMigrationBase
+    public class add_file_hash_cache_table : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

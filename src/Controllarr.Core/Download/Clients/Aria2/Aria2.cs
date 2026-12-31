@@ -248,7 +248,7 @@ namespace Controllarr.Core.Download.Clients.Aria2
             {
                 _logger.Error(ex, "Failed to test Aria2");
 
-                return new NzbDroneValidationFailure("Host", _localizationService.GetLocalizedString("DownloadClientValidationUnableToConnect", new Dictionary<string, object> { { "clientName", "Aria2" } }))
+                return new ControllarrValidationFailure("Host", _localizationService.GetLocalizedString("DownloadClientValidationUnableToConnect", new Dictionary<string, object> { { "clientName", "Aria2" } }))
                 {
                     DetailedDescription = ex.Message
                 };

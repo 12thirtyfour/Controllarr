@@ -17,7 +17,7 @@ namespace Controllarr.Integration.Test
     {
         protected static int StaticPort = 7050;
 
-        protected NzbDroneRunner _runner;
+        protected ControllarrRunner _runner;
 
         public override string SeriesRootFolder => GetTempDirectory("SeriesRootFolder");
 
@@ -40,7 +40,7 @@ namespace Controllarr.Integration.Test
                 CreatePostgresDb(PostgresOptions);
             }
 
-            _runner = new NzbDroneRunner(LogManager.GetCurrentClassLogger(), PostgresOptions, Port);
+            _runner = new ControllarrRunner(LogManager.GetCurrentClassLogger(), PostgresOptions, Port);
             _runner.Kill();
 
             _runner.Start();

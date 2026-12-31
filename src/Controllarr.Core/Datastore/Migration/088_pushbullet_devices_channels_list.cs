@@ -10,7 +10,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(88)]
-    public class pushbullet_devices_channels_list : NzbDroneMigrationBase
+    public class pushbullet_devices_channels_list : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

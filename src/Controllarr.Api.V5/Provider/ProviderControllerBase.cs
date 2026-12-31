@@ -305,7 +305,7 @@ namespace Controllarr.Api.V5.Provider
 
         protected void VerifyValidationResult(ValidationResult validationResult, SkipValidation skipValidation)
         {
-            var result = validationResult as NzbDroneValidationResult ?? new NzbDroneValidationResult(validationResult.Errors);
+            var result = validationResult as ControllarrValidationResult ?? new ControllarrValidationResult(validationResult.Errors);
 
             if (skipValidation == SkipValidation.None && (!result.IsValid || result.HasWarnings))
             {

@@ -9,7 +9,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(155)]
-    public class add_arabic_and_hindi_languages : NzbDroneMigrationBase
+    public class add_arabic_and_hindi_languages : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

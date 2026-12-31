@@ -1,10 +1,10 @@
-﻿using Controllarr.Core.Datastore.Migration.Framework;
+using Controllarr.Core.Datastore.Migration.Framework;
 using FluentMigrator;
 
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(47)]
-    public class add_temporary_blacklist_columns : NzbDroneMigrationBase
+    public class add_temporary_blacklist_columns : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

@@ -1,10 +1,10 @@
-﻿using Controllarr.Core.Datastore.Migration.Framework;
+using Controllarr.Core.Datastore.Migration.Framework;
 using FluentMigrator;
 
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(94)]
-    public class add_tvmazeid : NzbDroneMigrationBase
+    public class add_tvmazeid : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

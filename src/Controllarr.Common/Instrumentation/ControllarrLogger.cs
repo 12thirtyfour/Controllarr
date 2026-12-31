@@ -9,7 +9,7 @@ using NLog.Targets;
 
 namespace Controllarr.Common.Instrumentation
 {
-    public static class NzbDroneLogger
+    public static class ControllarrLogger
     {
         private const string FileLogLayout = @"${date:format=yyyy-MM-dd HH\:mm\:ss.f}|${level}|${logger}|${message}${onexception:inner=${newline}${newline}[v${assembly-version}] ${exception:format=ToString}${newline}}";
         private const string ConsoleFormat = "[${level}] ${logger}: ${message} ${onexception:inner=${newline}${newline}[v${assembly-version}] ${exception:format=ToString}${newline}}";
@@ -19,7 +19,7 @@ namespace Controllarr.Common.Instrumentation
 
         private static bool _isConfigured;
 
-        static NzbDroneLogger()
+        static ControllarrLogger()
         {
             if (LogManager.Configuration == null)
             {
@@ -196,8 +196,8 @@ namespace Controllarr.Common.Instrumentation
         {
             target.Layout = format switch
             {
-                ConsoleLogFormat.Clef => NzbDroneLogger.ClefLogLayout,
-                _ => NzbDroneLogger.CleansingConsoleLayout
+                ConsoleLogFormat.Clef => ControllarrLogger.ClefLogLayout,
+                _ => ControllarrLogger.CleansingConsoleLayout
             };
         }
 

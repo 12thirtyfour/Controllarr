@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Notifications.SendGrid
 {
-    public class SendGridException : NzbDroneException
+    public class SendGridException : ControllarrException
     {
         public SendGridException(string message)
             : base(message)

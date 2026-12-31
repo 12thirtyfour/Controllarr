@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(243)]
-    public class enable_http_in_delay_profiles : NzbDroneMigrationBase
+    public class enable_http_in_delay_profiles : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

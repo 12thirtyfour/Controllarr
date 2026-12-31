@@ -12,7 +12,7 @@ using IServiceProvider = Controllarr.Common.IServiceProvider;
 namespace Controllarr.Update.Test
 {
     [TestFixture]
-    public class StartNzbDroneServiceFixture : TestBase<StartNzbDrone>
+    public class StartNzbDroneServiceFixture : TestBase<StartControllarr>
     {
         [Test]
         public void should_start_service_if_app_type_was_serivce()

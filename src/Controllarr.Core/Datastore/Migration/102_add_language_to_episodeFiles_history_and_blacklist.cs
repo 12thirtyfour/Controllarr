@@ -11,7 +11,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(102)]
-    public class add_language_to_episodeFiles_history_and_blacklist : NzbDroneMigrationBase
+    public class add_language_to_episodeFiles_history_and_blacklist : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

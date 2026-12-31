@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(84)]
-    public class update_quality_minmax_size : NzbDroneMigrationBase
+    public class update_quality_minmax_size : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

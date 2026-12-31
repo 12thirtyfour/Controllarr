@@ -2,7 +2,7 @@ using System;
 
 namespace Controllarr.Common.Exceptions
 {
-    public class ControllarrStartupException : NzbDroneException
+    public class ControllarrStartupException : ControllarrException
     {
         public ControllarrStartupException(string message, params object[] args)
             : base("Controllarr failed to start: " + string.Format(message, args))

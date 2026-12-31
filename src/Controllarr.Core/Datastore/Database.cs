@@ -21,7 +21,7 @@ namespace Controllarr.Core.Datastore
         private readonly string _databaseName;
         private readonly Func<DbConnection> _datamapperFactory;
 
-        private readonly Logger _logger = NzbDroneLogger.GetLogger(typeof(Database));
+        private readonly Logger _logger = ControllarrLogger.GetLogger(typeof(Database));
 
         public Database(string databaseName, Func<DbConnection> datamapperFactory)
         {

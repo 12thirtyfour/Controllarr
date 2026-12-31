@@ -10,7 +10,7 @@ using Newtonsoft.Json;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(215)]
-    public class add_blurary576p_quality_in_profiles_with_grouped_blurary480p : NzbDroneMigrationBase
+    public class add_blurary576p_quality_in_profiles_with_grouped_blurary480p : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

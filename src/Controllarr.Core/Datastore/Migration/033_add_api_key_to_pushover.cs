@@ -6,7 +6,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(33)]
-    public class add_api_key_to_pushover : NzbDroneMigrationBase
+    public class add_api_key_to_pushover : ControllarrMigrationBase
     {
         private const string API_KEY = "yz9b4U215iR4vrKFRfjNXP24NMNPKJ";
 

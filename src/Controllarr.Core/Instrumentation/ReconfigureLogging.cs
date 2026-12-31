@@ -105,7 +105,7 @@ namespace Controllarr.Core.Instrumentation
             {
                 var format = _configFileProvider.ConsoleLogFormat;
 
-                NzbDroneLogger.ConfigureConsoleLayout(consoleTarget, format);
+                ControllarrLogger.ConfigureConsoleLayout(consoleTarget, format);
             }
         }
 

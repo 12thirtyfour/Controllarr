@@ -3,7 +3,7 @@ using Controllarr.Common.Http;
 
 namespace Controllarr.Core.Http.CloudFlare
 {
-    public class CloudFlareCaptchaException : NzbDroneException
+    public class CloudFlareCaptchaException : ControllarrException
     {
         public HttpResponse Response { get; set; }
 

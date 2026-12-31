@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(260)]
-    public class rename_pending_releases_parsed_game_info : NzbDroneMigrationBase
+    public class rename_pending_releases_parsed_game_info : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

@@ -1,10 +1,10 @@
-﻿using Controllarr.Core.Datastore.Migration.Framework;
+using Controllarr.Core.Datastore.Migration.Framework;
 using FluentMigrator;
 
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(34)]
-    public class remove_series_contraints : NzbDroneMigrationBase
+    public class remove_series_contraints : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

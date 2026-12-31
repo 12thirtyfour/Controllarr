@@ -45,7 +45,7 @@ namespace Controllarr.Core.Datastore
     public class BasicRepository<TModel> : IBasicRepository<TModel>
         where TModel : ModelBase, new()
     {
-        private static readonly ILogger Logger = NzbDroneLogger.GetLogger(typeof(BasicRepository<TModel>));
+        private static readonly ILogger Logger = ControllarrLogger.GetLogger(typeof(BasicRepository<TModel>));
 
         private readonly IEventAggregator _eventAggregator;
         private readonly PropertyInfo _keyProperty;

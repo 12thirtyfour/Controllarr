@@ -8,7 +8,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(162)]
-    public class release_profile_to_array : NzbDroneMigrationBase
+    public class release_profile_to_array : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

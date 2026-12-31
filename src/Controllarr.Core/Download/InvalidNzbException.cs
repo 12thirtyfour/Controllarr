@@ -3,7 +3,7 @@ using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Download
 {
-    public class InvalidNzbException : NzbDroneException
+    public class InvalidNzbException : ControllarrException
     {
         public InvalidNzbException(string message, params object[] args)
             : base(message, args)

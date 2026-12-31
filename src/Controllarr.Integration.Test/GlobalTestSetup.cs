@@ -9,7 +9,7 @@ namespace Controllarr.Integration.Test
         [OneTimeSetUp]
         public void OneTimeSetUp()
         {
-            NzbDroneRunner.EnsureUiContent();
+            ControllarrRunner.EnsureUiContent();
         }
     }
 }

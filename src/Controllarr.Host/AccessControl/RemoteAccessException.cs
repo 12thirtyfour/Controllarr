@@ -3,7 +3,7 @@ using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Host.AccessControl
 {
-    public class RemoteAccessException : NzbDroneException
+    public class RemoteAccessException : ControllarrException
     {
         public RemoteAccessException(string message, params object[] args)
             : base(message, args)

@@ -74,13 +74,13 @@ namespace Controllarr.Core.MediaFiles
             if (!_diskProvider.FolderExists(rootFolder))
             {
                 _logger.Warn("Platform's root folder ({0}) doesn't exist.", rootFolder);
-                throw new NzbDroneClientException(HttpStatusCode.Conflict, "Platform's root folder ({0}) doesn't exist.", rootFolder);
+                throw new ControllarrClientException(HttpStatusCode.Conflict, "Platform's root folder ({0}) doesn't exist.", rootFolder);
             }
 
             if (_diskProvider.GetDirectories(rootFolder).Empty())
             {
                 _logger.Warn("Platform's root folder ({0}) is empty.", rootFolder);
-                throw new NzbDroneClientException(HttpStatusCode.Conflict, "Platform's root folder ({0}) is empty.", rootFolder);
+                throw new ControllarrClientException(HttpStatusCode.Conflict, "Platform's root folder ({0}) is empty.", rootFolder);
             }
 
             if (_diskProvider.FolderExists(series.Path) && _diskProvider.FileExists(fullPath))
@@ -96,7 +96,7 @@ namespace Controllarr.Core.MediaFiles
                 catch (Exception e)
                 {
                     _logger.Error(e, "Unable to delete ROM file");
-                    throw new NzbDroneClientException(HttpStatusCode.InternalServerError, "Unable to delete ROM file");
+                    throw new ControllarrClientException(HttpStatusCode.InternalServerError, "Unable to delete ROM file");
                 }
             }
 

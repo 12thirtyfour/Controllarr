@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Controllarr.Core.Annotations;
 using Controllarr.Core.Validation;
@@ -39,9 +39,9 @@ namespace Controllarr.Core.Notifications.Webhook
         [FieldDefinition(4, Label = "NotificationsSettingsWebhookHeaders", Type = FieldType.KeyValueList, Advanced = true)]
         public IEnumerable<KeyValuePair<string, string>> Headers { get; set; }
 
-        public override NzbDroneValidationResult Validate()
+        public override ControllarrValidationResult Validate()
         {
-            return new NzbDroneValidationResult(Validator.Validate(this));
+            return new ControllarrValidationResult(Validator.Validate(this));
         }
     }
 }

@@ -8,7 +8,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(132)]
-    public class add_download_client_priority : NzbDroneMigrationBase
+    public class add_download_client_priority : ControllarrMigrationBase
     {
         // Need snapshot in time without having to instantiate.
         private static HashSet<string> _usenetImplementations = new HashSet<string>

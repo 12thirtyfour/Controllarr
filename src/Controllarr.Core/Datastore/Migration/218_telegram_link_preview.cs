@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(218)]
-    public class telegram_link_preview : NzbDroneMigrationBase
+    public class telegram_link_preview : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

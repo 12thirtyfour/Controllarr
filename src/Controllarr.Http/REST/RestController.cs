@@ -40,7 +40,7 @@ namespace Controllarr.Http.REST
 
         protected RestController()
         {
-            _logger = NzbDroneLogger.GetLogger(this);
+            _logger = ControllarrLogger.GetLogger(this);
 
             PostValidator = new ResourceValidator<TResource>();
             PutValidator = new ResourceValidator<TResource>();

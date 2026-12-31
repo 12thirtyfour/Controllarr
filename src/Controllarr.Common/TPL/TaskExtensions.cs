@@ -6,7 +6,7 @@ namespace Controllarr.Common.TPL
 {
     public static class TaskExtensions
     {
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(TaskExtensions));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(TaskExtensions));
 
         public static Task LogExceptions(this Task task)
         {

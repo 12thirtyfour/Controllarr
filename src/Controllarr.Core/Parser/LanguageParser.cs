@@ -9,7 +9,7 @@ namespace Controllarr.Core.Parser
 {
     public static class LanguageParser
     {
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(LanguageParser));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(LanguageParser));
 
         private static readonly RegexReplace[] CleanSeriesTitleRegex = new[]
             {

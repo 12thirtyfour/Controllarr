@@ -8,7 +8,7 @@ using Newtonsoft.Json.Linq;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(113)]
-    public class consolidate_indexer_baseurl : NzbDroneMigrationBase
+    public class consolidate_indexer_baseurl : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

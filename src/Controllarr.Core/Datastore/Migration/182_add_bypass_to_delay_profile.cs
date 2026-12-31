@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(182)]
-    public class add_custom_format_score_bypass_to_delay_profile : NzbDroneMigrationBase
+    public class add_custom_format_score_bypass_to_delay_profile : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

@@ -116,7 +116,7 @@ public class RomFileController : RestControllerWithSignalR<RomFileResource, RomF
 
         if (romFile == null)
         {
-            throw new NzbDroneClientException(HttpStatusCode.NotFound, "Episode file not found");
+            throw new ControllarrClientException(HttpStatusCode.NotFound, "Episode file not found");
         }
 
         var series = _seriesService.GetSeries(romFile.PlatformId);

@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(256)]
-    public class de_televisionize_metadata_and_release_date_columns : NzbDroneMigrationBase
+    public class de_televisionize_metadata_and_release_date_columns : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

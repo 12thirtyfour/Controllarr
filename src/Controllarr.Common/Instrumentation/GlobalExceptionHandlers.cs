@@ -6,7 +6,7 @@ namespace Controllarr.Common.Instrumentation
 {
     public static class GlobalExceptionHandlers
     {
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(GlobalExceptionHandlers));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(GlobalExceptionHandlers));
         public static void Register()
         {
             AppDomain.CurrentDomain.UnhandledException += HandleAppDomainException;

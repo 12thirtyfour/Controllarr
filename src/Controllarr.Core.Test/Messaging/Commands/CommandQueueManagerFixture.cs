@@ -241,8 +241,8 @@ namespace Controllarr.Core.Test.Messaging.Commands
             model.StartedAt = DateTime.UtcNow;
             Subject.Complete(model, "Done");
 
-            Assert.Throws<Controllarr.Core.Exceptions.NzbDroneClientException>(() => Subject.Cancel(model.Id));
-            Assert.Throws<Controllarr.Core.Exceptions.NzbDroneClientException>(() => Subject.Cancel(999999));
+            Assert.Throws<Controllarr.Core.Exceptions.ControllarrClientException>(() => Subject.Cancel(model.Id));
+            Assert.Throws<Controllarr.Core.Exceptions.ControllarrClientException>(() => Subject.Cancel(999999));
         }
     }
 }

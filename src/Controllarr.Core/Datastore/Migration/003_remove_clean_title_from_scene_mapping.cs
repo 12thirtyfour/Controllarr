@@ -1,10 +1,10 @@
-﻿using Controllarr.Core.Datastore.Migration.Framework;
+using Controllarr.Core.Datastore.Migration.Framework;
 using FluentMigrator;
 
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(3)]
-    public class remove_renamed_scene_mapping_columns : NzbDroneMigrationBase
+    public class remove_renamed_scene_mapping_columns : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

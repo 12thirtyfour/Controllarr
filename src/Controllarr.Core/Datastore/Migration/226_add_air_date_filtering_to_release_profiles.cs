@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration;
 
 [Migration(226)]
-public class add_air_date_filtering_to_release_profiles : NzbDroneMigrationBase
+public class add_air_date_filtering_to_release_profiles : ControllarrMigrationBase
 {
     protected override void MainDbUpgrade()
     {

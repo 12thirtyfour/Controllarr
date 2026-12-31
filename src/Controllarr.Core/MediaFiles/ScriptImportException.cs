@@ -3,7 +3,7 @@ using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.MediaFiles
 {
-    public class ScriptImportException : NzbDroneException
+    public class ScriptImportException : ControllarrException
     {
         public ScriptImportException(string message)
             : base(message)

@@ -43,9 +43,9 @@ namespace Controllarr.Core.Download.Clients.Aria2
         [FieldDefinition(5, Label = "Directory", Type = FieldType.Textbox, HelpText = "DownloadClientAriaSettingsDirectoryHelpText")]
         public string Directory { get; set; }
 
-        public override NzbDroneValidationResult Validate()
+        public override ControllarrValidationResult Validate()
         {
-                return new NzbDroneValidationResult(Validator.Validate(this));
+                return new ControllarrValidationResult(Validator.Validate(this));
             }
     }
 }

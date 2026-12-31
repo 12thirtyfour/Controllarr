@@ -3,7 +3,7 @@ using Controllarr.Common.Exceptions;
 
 namespace Controllarr.Core.Notifications.Pushcut
 {
-    public class PushcutException : NzbDroneException
+    public class PushcutException : ControllarrException
     {
         public PushcutException(string message, params object[] args)
             : base(message, args)

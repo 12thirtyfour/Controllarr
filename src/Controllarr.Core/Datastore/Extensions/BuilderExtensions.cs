@@ -14,7 +14,7 @@ namespace Controllarr.Core.Datastore
 {
     public static class SqlBuilderExtensions
     {
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(SqlBuilderExtensions));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(SqlBuilderExtensions));
 
         public static bool LogSql { get; set; }
 

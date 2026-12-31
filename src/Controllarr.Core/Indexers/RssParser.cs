@@ -44,7 +44,7 @@ namespace Controllarr.Core.Indexers
 
         public RssParser()
         {
-            _logger = NzbDroneLogger.GetLogger(this);
+            _logger = ControllarrLogger.GetLogger(this);
         }
 
         public virtual IList<ReleaseInfo> ParseResponse(IndexerResponse indexerResponse)

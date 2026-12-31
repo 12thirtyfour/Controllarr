@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(137)]
-    public class add_airedbefore_to_episodes : NzbDroneMigrationBase
+    public class add_airedbefore_to_episodes : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

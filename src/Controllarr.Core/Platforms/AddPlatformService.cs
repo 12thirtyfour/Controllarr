@@ -82,7 +82,7 @@ namespace Controllarr.Core.Platforms
                 return existingPlatform;
             }
 
-            newSeries = AddSkyhookData(newSeries);
+            newSeries = AddCatalogMetadata(newSeries);
             newSeries = SetPropertiesAndValidate(newSeries);
 
             _logger.Info("Adding Platform {0} Path: [{1}]", newSeries, newSeries.Path);
@@ -133,7 +133,7 @@ namespace Controllarr.Core.Platforms
                         continue;
                     }
 
-                    var series = AddSkyhookData(s);
+                    var series = AddCatalogMetadata(s);
                     series = SetPropertiesAndValidate(series);
                     series.Added = added;
 
@@ -304,7 +304,7 @@ namespace Controllarr.Core.Platforms
                 newSeries.AddOptions.Monitor = MonitorTypes.Skip;
             }
 
-            newSeries = AddSkyhookData(newSeries);
+            newSeries = AddCatalogMetadata(newSeries);
             newSeries = SetPropertiesAndValidate(newSeries);
 
             _logger.Info("Auto-provisioning Platform {0} for Game {1} at Path: [{2}]", newSeries.Title, gameEntry.Title, newSeries.Path);
@@ -438,7 +438,7 @@ namespace Controllarr.Core.Platforms
             }
         }
 
-        private Platform AddSkyhookData(Platform newSeries)
+        private Platform AddCatalogMetadata(Platform newSeries)
         {
             Tuple<Platform, List<Game>> tuple;
 

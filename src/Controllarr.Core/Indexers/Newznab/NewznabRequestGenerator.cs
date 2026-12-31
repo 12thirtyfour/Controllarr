@@ -25,7 +25,7 @@ namespace Controllarr.Core.Indexers.Newznab
         public NewznabRequestGenerator(INewznabCapabilitiesProvider capabilitiesProvider)
         {
             _capabilitiesProvider = capabilitiesProvider;
-            _logger = NzbDroneLogger.GetLogger(GetType());
+            _logger = ControllarrLogger.GetLogger(GetType());
 
             MaxPages = 30;
             PageSize = 100;

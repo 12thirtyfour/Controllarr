@@ -7,7 +7,7 @@ namespace Controllarr.Core.Test.IndexerTests
 {
     public class TestIndexerSettings : IIndexerSettings
     {
-        public NzbDroneValidationResult Validate()
+        public ControllarrValidationResult Validate()
         {
             throw new NotImplementedException();
         }

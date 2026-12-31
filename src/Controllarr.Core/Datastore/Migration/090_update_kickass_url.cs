@@ -5,7 +5,7 @@ using Newtonsoft.Json.Linq;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(90)]
-    public class update_kickass_url : NzbDroneMigrationBase
+    public class update_kickass_url : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

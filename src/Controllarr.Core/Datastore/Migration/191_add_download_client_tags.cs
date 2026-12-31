@@ -4,7 +4,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(191)]
-    public class add_download_client_tags : NzbDroneMigrationBase
+    public class add_download_client_tags : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

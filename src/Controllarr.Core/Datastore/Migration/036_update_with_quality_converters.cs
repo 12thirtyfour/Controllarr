@@ -11,7 +11,7 @@ using FluentMigrator;
 namespace Controllarr.Core.Datastore.Migration
 {
     [Migration(36)]
-    public class update_with_quality_converters : NzbDroneMigrationBase
+    public class update_with_quality_converters : ControllarrMigrationBase
     {
         protected override void MainDbUpgrade()
         {

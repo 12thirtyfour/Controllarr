@@ -54,7 +54,7 @@ namespace Controllarr.Http.ErrorManagement
                 await response.WriteAsync(STJson.ToJson(validationException.Errors));
                 return;
             }
-            else if (exception is NzbDroneClientException clientException)
+            else if (exception is ControllarrClientException clientException)
             {
                 statusCode = clientException.StatusCode;
             }

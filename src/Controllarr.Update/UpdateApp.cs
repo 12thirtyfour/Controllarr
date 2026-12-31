@@ -19,7 +19,7 @@ namespace Controllarr.Update
         private readonly IInstallUpdateService _installUpdateService;
         private readonly IProcessProvider _processProvider;
 
-        private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(UpdateApp));
+        private static readonly Logger Logger = ControllarrLogger.GetLogger(typeof(UpdateApp));
 
         public UpdateApp(IInstallUpdateService installUpdateService, IProcessProvider processProvider)
         {
@@ -32,7 +32,7 @@ namespace Controllarr.Update
             try
             {
                 var startupArgument = new StartupContext(args);
-                NzbDroneLogger.Register(startupArgument, true, true);
+                ControllarrLogger.Register(startupArgument, true, true);
 
                 Logger.Info("Starting Controllarr Update Client");
 
