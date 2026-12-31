@@ -453,7 +453,7 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
                     .Select(e =>
                     {
                         var fullKey = ArchiveRepackService.NormalizeArchiveEntryPath(e.Key);
-                        return (FullName: fullKey, Name: Path.GetFileName(fullKey), Size: e.Size, Crc: e.Crc);
+                        return (FullName: fullKey, Name: Path.GetFileName(fullKey), Size: e.Size, Crc: (long)(e.Crc ?? 0));
                     })
                     .ToList();
 

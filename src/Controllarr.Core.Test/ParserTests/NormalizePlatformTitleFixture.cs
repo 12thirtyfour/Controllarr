@@ -8,7 +8,7 @@ namespace Controllarr.Core.Test.ParserTests
     [TestFixture]
     public class NormalizePlatformTitleFixture : CoreTest
     {
-        [TestCase("Platform", "series")]
+        [TestCase("Platform", "platform")]
         [TestCase("Series (2009)", "series2009")]
         [TestCase("Series.2010", "series2010")]
         [TestCase("Series_and_Title_Controllarr", "seriestitlecontrollarr")]
