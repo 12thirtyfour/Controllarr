@@ -208,5 +208,83 @@ namespace Controllarr.Core.Test.Indexers.ProwlarrTests
             _indexerRepository.Verify(r => r.Delete(99), Times.Once);
             _indexerRepository.Verify(r => r.Delete(100), Times.Never);
         }
+
+        [Test]
+        public void should_not_remove_unselected_prowlarr_indexer_when_remove_stale_is_enabled()
+        {
+            const string remoteJson = @"[
+                {""id"":1,""name"":""Active"",""protocol"":""usenet"",""enable"":true,""capabilities"":{""categories"":[{""id"":1000}]}},
+                {""id"":2,""name"":""Unselected"",""protocol"":""torrent"",""enable"":true,""capabilities"":{""categories"":[{""id"":1000}]}}
+            ]";
+
+            _httpClient.Setup(h => h.Get(It.Is<HttpRequest>(r => r.Url.FullUri.EndsWith("/api/v1/indexer"))))
+                .Returns((HttpRequest req) => new HttpResponse(req, new HttpHeader(), remoteJson));
+
+            var unselectedExisting = new IndexerDefinition
+            {
+                Id = 50,
+                Name = "Unselected (Prowlarr)",
+                Implementation = "Torznab",
+                Settings = new TorznabSettings { BaseUrl = "http://localhost:9696/2" }
+            };
+            _indexerRepository.Setup(r => r.All()).Returns(new List<IndexerDefinition> { unselectedExisting });
+
+            var result = _subject.SyncIndexers(new ProwlarrSyncRequestModel
+            {
+                Url = "http://localhost:9696",
+                ApiKey = "secret",
+                SyncUsenet = true,
+                SyncTorrent = true,
+                SelectedIndexerIds = new List<int> { 1 },
+                RemoveStaleIndexers = true
+            });
+
+            result.Success.Should().BeTrue();
+            result.RemovedCount.Should().Be(0);
+            _indexerRepository.Verify(r => r.Delete(50), Times.Never);
+        }
+
+        [Test]
+        public void should_preserve_user_configured_settings_fields_during_sync_update()
+        {
+            const string remoteJson = @"[{""id"":7,""name"":""1337x"",""protocol"":""torrent"",""enable"":true,""supportsRss"":true,""supportsSearch"":true,""priority"":25,""capabilities"":{""categories"":[{""id"":1030}]}}]";
+
+            _httpClient.Setup(h => h.Get(It.Is<HttpRequest>(r => r.Url.FullUri.EndsWith("/api/v1/indexer"))))
+                .Returns((HttpRequest req) => new HttpResponse(req, new HttpHeader(), remoteJson));
+
+            var existing = new IndexerDefinition
+            {
+                Id = 77,
+                Name = "Old Name",
+                Implementation = "Torznab",
+                ConfigContract = nameof(TorznabSettings),
+                Protocol = DownloadProtocol.Torrent,
+                Settings = new TorznabSettings
+                {
+                    BaseUrl = "http://localhost:9696/7",
+                    ApiKey = "old-key",
+                    MinimumSeeders = 15,
+                    FilterNonGameCategories = false,
+                    AdditionalParameters = "&custom=1"
+                }
+            };
+            _indexerRepository.Setup(r => r.All()).Returns(new List<IndexerDefinition> { existing });
+
+            var result = _subject.SyncIndexers(new ProwlarrSyncRequestModel
+            {
+                Url = "http://localhost:9696",
+                ApiKey = "new-key",
+                SyncUsenet = true,
+                SyncTorrent = true
+            });
+
+            result.Success.Should().BeTrue();
+            result.UpdatedCount.Should().Be(1);
+            var updatedSettings = (TorznabSettings)existing.Settings;
+            updatedSettings.ApiKey.Should().Be("new-key");
+            updatedSettings.MinimumSeeders.Should().Be(15);
+            updatedSettings.FilterNonGameCategories.Should().BeFalse();
+            updatedSettings.AdditionalParameters.Should().Be("&custom=1");
+        }
     }
 }

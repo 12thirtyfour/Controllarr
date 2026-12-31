@@ -28,6 +28,7 @@ namespace Controllarr.Core.Queue
     {
         private readonly IEventAggregator _eventAggregator;
         private readonly IImportActivityService _importActivityService;
+        private static readonly object _queueLock = new();
         private static List<Queue> _queue = new();
 
         public QueueService(IEventAggregator eventAggregator, IImportActivityService importActivityService = null)
@@ -38,17 +39,26 @@ namespace Controllarr.Core.Queue
 
         public List<Queue> GetQueue()
         {
-            return _queue;
+            lock (_queueLock)
+            {
+                return _queue.ToList();
+            }
         }
 
         public Queue Find(int id)
         {
-            return _queue.SingleOrDefault(q => q.Id == id);
+            lock (_queueLock)
+            {
+                return _queue.SingleOrDefault(q => q.Id == id);
+            }
         }
 
         public void Remove(int id)
         {
-            _queue.Remove(Find(id));
+            lock (_queueLock)
+            {
+                _queue.Remove(_queue.SingleOrDefault(q => q.Id == id));
+            }
         }
 
         public void UpdateQueuePositions(IReadOnlyDictionary<string, int?> positions)
@@ -59,14 +69,17 @@ namespace Controllarr.Core.Queue
             }
 
             var updated = false;
-            foreach (var item in _queue)
+            lock (_queueLock)
             {
-                if (!string.IsNullOrWhiteSpace(item.DownloadId) &&
-                    positions.TryGetValue(item.DownloadId, out var newPosition))
+                foreach (var item in _queue)
                 {
-                    item.QueuePosition = newPosition;
-                    item.CanReorder = newPosition.HasValue && item.Status == QueueStatus.Queued;
-                    updated = true;
+                    if (!string.IsNullOrWhiteSpace(item.DownloadId) &&
+                        positions.TryGetValue(item.DownloadId, out var newPosition))
+                    {
+                        item.QueuePosition = newPosition;
+                        item.CanReorder = newPosition.HasValue && item.Status == QueueStatus.Queued;
+                        updated = true;
+                    }
                 }
             }
 
@@ -132,11 +145,16 @@ namespace Controllarr.Core.Queue
 
         public void Handle(TrackedDownloadRefreshedEvent message)
         {
-            _queue = message.TrackedDownloads
+            var newQueue = message.TrackedDownloads
                 .Where(t => t.IsTrackable)
                 .OrderBy(c => c.DownloadItem.RemainingTime)
                 .SelectMany(MapQueue)
                 .ToList();
+
+            lock (_queueLock)
+            {
+                _queue = newQueue;
+            }
 
             _eventAggregator.PublishEvent(new QueueUpdatedEvent());
         }
@@ -149,15 +167,18 @@ namespace Controllarr.Core.Queue
             }
 
             var updated = false;
-            foreach (var item in _queue.Where(q => string.Equals(q.DownloadId, message.DownloadId, StringComparison.OrdinalIgnoreCase)))
+            lock (_queueLock)
             {
-                item.ImportingActivity = message.Activity;
-                if (!string.IsNullOrWhiteSpace(message.Activity))
+                foreach (var item in _queue.Where(q => string.Equals(q.DownloadId, message.DownloadId, StringComparison.OrdinalIgnoreCase)))
                 {
-                    item.TrackedDownloadState = TrackedDownloadState.Importing;
-                }
+                    item.ImportingActivity = message.Activity;
+                    if (!string.IsNullOrWhiteSpace(message.Activity))
+                    {
+                        item.TrackedDownloadState = TrackedDownloadState.Importing;
+                    }
 
-                updated = true;
+                    updated = true;
+                }
             }
 
             if (updated)
@@ -174,7 +195,12 @@ namespace Controllarr.Core.Queue
                 return;
             }
 
-            var removed = _queue.RemoveAll(q => string.Equals(q.DownloadId, downloadId, StringComparison.OrdinalIgnoreCase));
+            int removed;
+            lock (_queueLock)
+            {
+                removed = _queue.RemoveAll(q => string.Equals(q.DownloadId, downloadId, StringComparison.OrdinalIgnoreCase));
+            }
+
             if (removed > 0)
             {
                 _eventAggregator.PublishEvent(new QueueUpdatedEvent());
@@ -198,7 +224,12 @@ namespace Controllarr.Core.Queue
                 return;
             }
 
-            var removed = _queue.RemoveAll(q => !string.IsNullOrWhiteSpace(q.DownloadId) && removedIds.Contains(q.DownloadId));
+            int removed;
+            lock (_queueLock)
+            {
+                removed = _queue.RemoveAll(q => !string.IsNullOrWhiteSpace(q.DownloadId) && removedIds.Contains(q.DownloadId));
+            }
+
             if (removed > 0)
             {
                 _eventAggregator.PublishEvent(new QueueUpdatedEvent());

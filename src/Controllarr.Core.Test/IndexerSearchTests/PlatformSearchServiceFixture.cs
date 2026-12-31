@@ -389,5 +389,23 @@ namespace Controllarr.Core.Test.IndexerSearchTests
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(s => s.PlatformCollectionSearch(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
         }
+
+        [Test]
+        public void should_not_search_when_all_seasons_are_unmonitored()
+        {
+            _series.Seasons = new List<Region>
+            {
+                new Region { RegionNumber = 1, Monitored = false },
+                new Region { RegionNumber = 2, Monitored = false }
+            };
+
+            _episodes.Add(new Game { Id = 10, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0 });
+            _episodes.Add(new Game { Id = 20, PlatformId = _series.Id, RegionNumber = 2, GameNumber = 1, Monitored = true, RomFileId = 0 });
+
+            Subject.Execute(new PlatformSearchCommand { PlatformId = _series.Id, Trigger = CommandTrigger.Manual });
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<Platform>()), Times.Never());
+        }
     }
 }

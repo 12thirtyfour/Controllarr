@@ -97,22 +97,7 @@ namespace Controllarr.Core.Download
             }
 
             var gameIds = trackedDownload.RemoteGame?.Episodes?.Select(e => e.Id).ToList() ?? new List<int>();
-            var fallback = new GameHistory
-            {
-                EventType = GameHistoryEventType.Grabbed,
-                Date = DateTime.UtcNow,
-                Quality = trackedDownload.RemoteGame?.ParsedGameInfo?.Quality ?? new QualityModel(Quality.Unknown),
-                SourceTitle = trackedDownload.DownloadItem.Title,
-                PlatformId = trackedDownload.RemoteGame?.Series?.Id ?? 0,
-                GameId = gameIds.FirstOrDefault(),
-                DownloadId = trackedDownload.DownloadItem.DownloadId,
-                Languages = trackedDownload.RemoteGame?.ParsedGameInfo?.Languages ?? new List<Language> { Language.Unknown },
-                Data = new Dictionary<string, string>
-                {
-                    { GameHistory.DOWNLOAD_CLIENT, trackedDownload.DownloadItem.DownloadClientInfo?.Type },
-                    { "DownloadClientName", trackedDownload.DownloadItem.DownloadClientInfo?.Name }
-                }
-            };
+            var fallback = BuildFallbackHistory(trackedDownload, gameIds);
 
             trackedDownload.State = TrackedDownloadState.FailedPending;
             PublishDownloadFailedEvent(fallback, gameIds, message ?? "Manually marked as failed", source, trackedDownload, skipRedownload: skipRedownload);
@@ -161,22 +146,7 @@ namespace Controllarr.Core.Download
             else
             {
                 gameIds = trackedDownload.RemoteGame?.Episodes?.Select(e => e.Id).ToList() ?? new List<int>();
-                historyItem = new GameHistory
-                {
-                    EventType = GameHistoryEventType.Grabbed,
-                    Date = DateTime.UtcNow,
-                    Quality = trackedDownload.RemoteGame?.ParsedGameInfo?.Quality ?? new QualityModel(Quality.Unknown),
-                    SourceTitle = trackedDownload.DownloadItem.Title,
-                    PlatformId = trackedDownload.RemoteGame?.Series?.Id ?? 0,
-                    GameId = gameIds.FirstOrDefault(),
-                    DownloadId = trackedDownload.DownloadItem.DownloadId,
-                    Languages = trackedDownload.RemoteGame?.ParsedGameInfo?.Languages ?? new List<Language> { Language.Unknown },
-                    Data = new Dictionary<string, string>
-                    {
-                        { GameHistory.DOWNLOAD_CLIENT, trackedDownload.DownloadItem.DownloadClientInfo?.Type },
-                        { "DownloadClientName", trackedDownload.DownloadItem.DownloadClientInfo?.Name }
-                    }
-                };
+                historyItem = BuildFallbackHistory(trackedDownload, gameIds);
             }
 
             var failure = "Failed download detected";
@@ -205,9 +175,32 @@ namespace Controllarr.Core.Download
             PublishDownloadFailedEvent(historyItem, gameIds, failure, $"{BuildInfo.AppName} Failed Download Handling", trackedDownload, skipBlocklist: trackedDownload.SkipBlocklist);
         }
 
+        private GameHistory BuildFallbackHistory(TrackedDownload trackedDownload, List<int> gameIds)
+        {
+            return new GameHistory
+            {
+                EventType = GameHistoryEventType.Grabbed,
+                Date = DateTime.UtcNow,
+                Quality = trackedDownload.RemoteGame?.ParsedGameInfo?.Quality ?? new QualityModel(Quality.Unknown),
+                SourceTitle = trackedDownload.DownloadItem.Title,
+                PlatformId = trackedDownload.RemoteGame?.Series?.Id ?? 0,
+                GameId = gameIds.FirstOrDefault(),
+                DownloadId = trackedDownload.DownloadItem.DownloadId,
+                Languages = trackedDownload.RemoteGame?.ParsedGameInfo?.Languages ?? new List<Language> { Language.Unknown },
+                Data = new Dictionary<string, string>
+                {
+                    { GameHistory.DOWNLOAD_CLIENT, trackedDownload.DownloadItem.DownloadClientInfo?.Type },
+                    { "DownloadClientName", trackedDownload.DownloadItem.DownloadClientInfo?.Name },
+                    { "protocol", ((int)trackedDownload.Protocol).ToString() },
+                    { "size", trackedDownload.DownloadItem.TotalSize.ToString() }
+                }
+            };
+        }
+
         private void PublishDownloadFailedEvent(GameHistory historyItem, List<int> gameIds, string message, string source, TrackedDownload trackedDownload = null, bool skipRedownload = false, bool skipBlocklist = false)
         {
-            Enum.TryParse(historyItem.Data.GetValueOrDefault(GameHistory.RELEASE_SOURCE, ReleaseSourceType.Unknown.ToString()), out ReleaseSourceType releaseSource);
+            var data = historyItem.Data ?? new Dictionary<string, string>();
+            Enum.TryParse(data.GetValueOrDefault(GameHistory.RELEASE_SOURCE, ReleaseSourceType.Unknown.ToString()), out ReleaseSourceType releaseSource);
 
             var downloadFailedEvent = new DownloadFailedEvent
             {
@@ -215,11 +208,11 @@ namespace Controllarr.Core.Download
                 GameIds = gameIds,
                 Quality = historyItem.Quality,
                 SourceTitle = historyItem.SourceTitle,
-                DownloadClient = historyItem.Data.GetValueOrDefault(GameHistory.DOWNLOAD_CLIENT),
+                DownloadClient = data.GetValueOrDefault(GameHistory.DOWNLOAD_CLIENT),
                 DownloadId = historyItem.DownloadId,
                 Message = message,
                 Source = source,
-                Data = historyItem.Data,
+                Data = data,
                 TrackedDownload = trackedDownload,
                 Languages = historyItem.Languages,
                 SkipRedownload = skipRedownload,

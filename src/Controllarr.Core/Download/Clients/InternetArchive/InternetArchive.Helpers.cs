@@ -419,7 +419,7 @@ namespace Controllarr.Core.Download.Clients.InternetArchive
             for (var attempt = 0; attempt <= maxTransientRetries; attempt++)
             {
                 var currentUrl = requestUrl;
-                System.Net.Http.HttpResponseMessage response = null;
+                var shouldRetryTransient = false;
 
                 for (var i = 0; i < maxRedirects; i++)
                 {
@@ -429,13 +429,12 @@ namespace Controllarr.Core.Download.Clients.InternetArchive
                         req.Headers.TryAddWithoutValidation("Authorization", auth);
                     }
 
-                    response = await httpClient.SendAsync(req, System.Net.Http.HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+                    var response = await httpClient.SendAsync(req, System.Net.Http.HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
                     var status = (int)response.StatusCode;
                     if (status is 301 or 302 or 303 or 307 or 308)
                     {
                         var location = response.Headers.Location;
                         response.Dispose();
-                        response = null;
                         if (location == null)
                         {
                             throw new System.Net.Http.HttpRequestException("Redirect response did not include a Location header.");
@@ -454,15 +453,15 @@ namespace Controllarr.Core.Download.Clients.InternetArchive
                     {
                         var delay = ResolveRetryDelay(response, attempt);
                         response.Dispose();
-                        response = null;
                         await Task.Delay(delay).ConfigureAwait(false);
+                        shouldRetryTransient = true;
                         break;
                     }
 
                     return response;
                 }
 
-                if (response == null && attempt == maxTransientRetries)
+                if (!shouldRetryTransient)
                 {
                     return null;
                 }

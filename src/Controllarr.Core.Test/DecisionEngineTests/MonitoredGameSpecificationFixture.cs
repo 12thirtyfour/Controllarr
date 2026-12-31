@@ -149,5 +149,31 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             _monitoredEpisodeSpecification.IsSatisfiedBy(_parseResultMulti, new()).Accepted.Should().BeFalse();
         }
+
+        [Test]
+        public void should_return_false_when_platform_has_seasons_and_episode_season_is_unmonitored()
+        {
+            _fakeSeries.Seasons = new List<Region>
+            {
+                new Region { RegionNumber = 1, Monitored = false },
+                new Region { RegionNumber = 2, Monitored = true }
+            };
+            _firstEpisode.RegionNumber = 1;
+
+            _monitoredEpisodeSpecification.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeFalse();
+        }
+
+        [Test]
+        public void should_return_true_when_platform_has_seasons_and_episode_season_is_monitored()
+        {
+            _fakeSeries.Seasons = new List<Region>
+            {
+                new Region { RegionNumber = 1, Monitored = false },
+                new Region { RegionNumber = 2, Monitored = true }
+            };
+            _firstEpisode.RegionNumber = 2;
+
+            _monitoredEpisodeSpecification.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeTrue();
+        }
     }
 }

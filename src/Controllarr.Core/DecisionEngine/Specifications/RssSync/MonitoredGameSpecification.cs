@@ -30,7 +30,14 @@ namespace Controllarr.Core.DecisionEngine.Specifications.RssSync
                 return DownloadSpecDecision.Reject(DownloadRejectionReason.PlatformNotMonitored, "Platform is not monitored");
             }
 
-            var monitoredCount = subject.Episodes.Count(episode => episode.Monitored);
+            var hasSeasons = subject.Series.Seasons != null && subject.Series.Seasons.Any();
+            var monitoredSeasons = hasSeasons
+                ? subject.Series.Seasons.Where(s => s.Monitored).Select(s => s.RegionNumber).ToHashSet()
+                : null;
+
+            var monitoredCount = subject.Episodes.Count(episode =>
+                episode.Monitored &&
+                (!hasSeasons || monitoredSeasons.Contains(episode.RegionNumber)));
             if (monitoredCount == subject.Episodes.Count)
             {
                 return DownloadSpecDecision.Accept();

@@ -272,7 +272,9 @@ namespace Controllarr.Core.Indexers.Prowlarr
                 : null;
 
             var existingIndexers = _indexerRepository.All().ToList();
-            var syncedUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var remoteUrls = remoteIndexers
+                .Select(r => $"{resolvedUrl}/{r.Id}")
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var addedCount = 0;
             var updatedCount = 0;
@@ -308,7 +310,6 @@ namespace Controllarr.Core.Indexers.Prowlarr
                 }
 
                 var targetBaseUrl = $"{resolvedUrl}/{remote.Id}";
-                syncedUrls.Add(targetBaseUrl);
 
                 var categories = remote.HasConsoleCategories
                     ? remote.ConsoleCategories.ToArray()
@@ -320,14 +321,14 @@ namespace Controllarr.Core.Indexers.Prowlarr
 
                 if (remote.Protocol == "usenet")
                 {
-                    var settings = new NewznabSettings
+                    var settings = existing?.Settings as NewznabSettings ?? new NewznabSettings
                     {
-                        BaseUrl = targetBaseUrl,
-                        ApiPath = "/api",
-                        ApiKey = resolvedKey,
-                        Categories = categories,
                         FilterNonGameCategories = true
                     };
+                    settings.BaseUrl = targetBaseUrl;
+                    settings.ApiPath = "/api";
+                    settings.ApiKey = resolvedKey;
+                    settings.Categories = categories;
 
                     if (existing != null)
                     {
@@ -366,15 +367,15 @@ namespace Controllarr.Core.Indexers.Prowlarr
                 }
                 else
                 {
-                    var settings = new TorznabSettings
+                    var settings = existing?.Settings as TorznabSettings ?? new TorznabSettings
                     {
-                        BaseUrl = targetBaseUrl,
-                        ApiPath = "/api",
-                        ApiKey = resolvedKey,
-                        Categories = categories,
                         FilterNonGameCategories = true,
                         MinimumSeeders = IndexerDefaults.MINIMUM_SEEDERS
                     };
+                    settings.BaseUrl = targetBaseUrl;
+                    settings.ApiPath = "/api";
+                    settings.ApiKey = resolvedKey;
+                    settings.Categories = categories;
 
                     if (existing != null)
                     {
@@ -421,7 +422,7 @@ namespace Controllarr.Core.Indexers.Prowlarr
                     var baseUrl = GetIndexerBaseUrl(existing);
                     if (!string.IsNullOrWhiteSpace(baseUrl) &&
                         baseUrl.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
-                        !syncedUrls.Contains(baseUrl))
+                        !remoteUrls.Contains(baseUrl))
                     {
                         _indexerRepository.Delete(existing.Id);
                         removedCount++;

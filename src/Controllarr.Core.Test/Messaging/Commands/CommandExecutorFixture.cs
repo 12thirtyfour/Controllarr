@@ -4,7 +4,9 @@ using Controllarr.Common;
 using Controllarr.Core.Lifecycle;
 using Controllarr.Core.Messaging.Commands;
 using Controllarr.Core.Messaging.Events;
+using Controllarr.Core.ProgressMessaging;
 using Controllarr.Test.Common;
+using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 
@@ -198,6 +200,48 @@ namespace Controllarr.Core.Test.Messaging.Commands
 
             Mocker.GetMock<IManageCommandQueue>()
                   .Verify(s => s.Complete(It.Is<CommandModel>(c => c == commandModel), commandModel.Message), Times.Once());
+        }
+
+        [Test]
+        public void should_cancel_command_when_application_shutdown_cancels_linked_token()
+        {
+            GivenCommandQueue();
+            var commandA = new CommandA();
+            var commandModel = new CommandModel
+            {
+                Body = commandA
+            };
+
+            var started = new ManualResetEventSlim();
+            var cancelled = new ManualResetEventSlim();
+
+            Mocker.GetMock<IManageCommandQueue>()
+                  .Setup(s => s.RegisterRunning(commandModel.Id))
+                  .Returns(CancellationToken.None);
+
+            Mocker.GetMock<IManageCommandQueue>()
+                  .Setup(s => s.CancelRunning(It.Is<CommandModel>(c => c == commandModel), "Cancelled"))
+                  .Callback(() => cancelled.Set());
+
+            _executorA.Setup(s => s.Execute(It.IsAny<CommandA>()))
+                      .Callback(() =>
+                      {
+                          started.Set();
+                          ProgressMessageContext.CancellationToken.WaitHandle.WaitOne(5000);
+                          ProgressMessageContext.CancellationToken.ThrowIfCancellationRequested();
+                      });
+
+            Subject.Handle(new ApplicationStartedEvent());
+            _commandQueue.Add(commandModel);
+
+            started.Wait(5000).Should().BeTrue();
+            Subject.Handle(new ApplicationShutdownRequested());
+
+            cancelled.Wait(5000).Should().BeTrue();
+            Mocker.GetMock<IManageCommandQueue>()
+                  .Verify(s => s.CancelRunning(It.Is<CommandModel>(c => c == commandModel), "Cancelled"), Times.Once());
+            Mocker.GetMock<IManageCommandQueue>()
+                  .Verify(s => s.Fail(It.IsAny<CommandModel>(), It.IsAny<string>(), It.IsAny<Exception>()), Times.Never());
         }
     }
 

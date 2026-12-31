@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using Controllarr.Core.Configuration;
+using Controllarr.Core.Datastore;
 using Controllarr.Core.IndexerSearch;
 using Controllarr.Core.Messaging;
 using Controllarr.Core.Messaging.Commands;
@@ -82,7 +83,24 @@ namespace Controllarr.Core.Download
                 return;
             }
 
-            var regionNumber = _episodeService.GetEpisode(message.GameIds.First()).RegionNumber;
+            Game firstGame;
+            try
+            {
+                firstGame = _episodeService.GetEpisode(message.GameIds.First());
+            }
+            catch (ModelNotFoundException)
+            {
+                firstGame = null;
+            }
+
+            if (firstGame == null)
+            {
+                _logger.Debug("Game {0} no longer exists in library, falling back to game search", message.GameIds.First());
+                _commandQueueManager.Push(new GameSearchCommand(message.GameIds));
+                return;
+            }
+
+            var regionNumber = firstGame.RegionNumber;
             var episodesInSeason = _episodeService.GetEpisodesBySeason(message.PlatformId, regionNumber);
 
             if (message.GameIds.Count == episodesInSeason.Count)

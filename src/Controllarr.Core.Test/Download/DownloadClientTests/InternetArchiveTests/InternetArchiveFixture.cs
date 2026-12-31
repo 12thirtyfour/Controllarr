@@ -954,5 +954,39 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.InternetArchiveTest
             Mocker.GetMock<IIndexerFactory>()
                   .Verify(f => f.All(), Times.Once);
         }
+
+        [Test]
+        public async Task send_with_redirects_should_return_null_immediately_when_redirect_limit_exhausted()
+        {
+            var requestCount = 0;
+            var handler = new StubHttpMessageHandler((req, _) =>
+            {
+                requestCount++;
+                var resp = new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.Found);
+                resp.Headers.Location = new Uri("https://archive.org/redirect-loop");
+                return Task.FromResult(resp);
+            });
+
+            using var client = new System.Net.Http.HttpClient(handler);
+            var result = await InternetArchive.SendWithRedirectsAsync(client, "https://archive.org/start", null);
+
+            result.Should().BeNull();
+            requestCount.Should().Be(10);
+        }
+
+        private sealed class StubHttpMessageHandler : System.Net.Http.HttpMessageHandler
+        {
+            private readonly Func<System.Net.Http.HttpRequestMessage, CancellationToken, Task<System.Net.Http.HttpResponseMessage>> _handler;
+
+            public StubHttpMessageHandler(Func<System.Net.Http.HttpRequestMessage, CancellationToken, Task<System.Net.Http.HttpResponseMessage>> handler)
+            {
+                _handler = handler;
+            }
+
+            protected override Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                return _handler(request, cancellationToken);
+            }
+        }
     }
 }
