@@ -25,7 +25,7 @@ namespace Controllarr.Core.Dat
 
     public interface IDatCatalogUpdateService
     {
-        DatCatalogSyncResultModel SyncLibraryDatCatalogs(List<int> platformCatalogIds = null, bool allPlatforms = false);
+        DatCatalogSyncResultModel SyncLibraryDatCatalogs(List<int> platformCatalogIds = null, bool allPlatforms = false, bool isInitialLaunch = false);
     }
 
     public class DatCatalogUpdateService : IDatCatalogUpdateService, IExecute<UpdateDatCatalogsCommand>, IHandle<ApplicationStartedEvent>
@@ -82,12 +82,13 @@ namespace Controllarr.Core.Dat
             }
         }
 
-        public DatCatalogSyncResultModel SyncLibraryDatCatalogs(List<int> platformCatalogIds = null, bool allPlatforms = false)
+        public DatCatalogSyncResultModel SyncLibraryDatCatalogs(List<int> platformCatalogIds = null, bool allPlatforms = false, bool isInitialLaunch = false)
         {
             var result = new DatCatalogSyncResultModel();
             var refreshedSeriesIds = new List<int>();
 
             using (BeginDatUpdateScope())
+            using (isInitialLaunch ? GameCatalogProxy.BeginInitialLaunchFastFailScope() : null)
             {
                 PruneRetiredCrossPlatformDatsSafe();
                 var allSeries = _seriesService?.GetAllSeries() ?? new List<Platform>();
@@ -201,7 +202,10 @@ namespace Controllarr.Core.Dat
 
         public void Execute(UpdateDatCatalogsCommand message)
         {
-            var summary = SyncLibraryDatCatalogs(message?.PlatformCatalogIds, message?.AllPlatforms ?? false);
+            var summary = SyncLibraryDatCatalogs(
+                message?.PlatformCatalogIds,
+                message?.AllPlatforms ?? false,
+                message?.IsInitialLaunch ?? false);
             _logger?.ProgressInfo(
                 "Completed scheduled DAT catalog update across {0} platform(s) ({1} verified entries synced).",
                 summary.PlatformsSynced,

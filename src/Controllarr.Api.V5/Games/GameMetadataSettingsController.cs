@@ -102,14 +102,6 @@ namespace Controllarr.Api.V5.Games
             return Ok(_gameMediaAssetService.GetDatVerificationEntries(platformKey ?? string.Empty, query, limit));
         }
 
-        [HttpPost("dats/import")]
-        [Consumes("application/json")]
-        [Produces("application/json")]
-        public ActionResult<DatImportResultModel> ImportDat([FromBody] DatImportRequestModel? request)
-        {
-            return Ok(_gameMediaAssetService.ImportDatOrSmdb(request));
-        }
-
         [HttpPost("dats/sync")]
         [Produces("application/json")]
         public ActionResult<DatCatalogSyncResultModel> SyncOnlineDatCatalogs()

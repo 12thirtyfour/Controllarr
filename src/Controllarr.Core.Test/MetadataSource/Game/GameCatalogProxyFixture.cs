@@ -4422,14 +4422,53 @@ game (
                         throw new System.Net.WebException("Http request timed out");
                     });
 
-                // 2 consecutive redump.org failures (2 attempts each = 4 calls) should trip the 5-minute host circuit breaker
+                using (GameCatalogProxy.BeginInitialLaunchFastFailScope())
+                {
+                    // 2 consecutive redump.org failures (2 attempts each = 4 calls) should trip the 5-minute host circuit breaker
+                    retryMethod.Invoke(Subject, new object[] { "http://redump.org/datfile/wii/", System.TimeSpan.FromSeconds(45), "Nintendo Wii", true });
+                    retryMethod.Invoke(Subject, new object[] { "http://redump.org/datfile/gc/", System.TimeSpan.FromSeconds(45), "Nintendo GameCube", true });
+                    calls.Should().Be(4);
+
+                    // 3rd redump.org URL should be skipped immediately without calling IHttpClient
+                    retryMethod.Invoke(Subject, new object[] { "http://redump.org/datfile/psx/", System.TimeSpan.FromSeconds(45), "Sony PlayStation", true });
+                    calls.Should().Be(4);
+                }
+            }
+            finally
+            {
+                GameCatalogProxy.RemoteFetchRetryBaseDelay = prevDelay;
+            }
+        }
+
+        [Test]
+        public void should_not_trip_host_circuit_breaker_outside_initial_launch()
+        {
+            var prevDelay = GameCatalogProxy.RemoteFetchRetryBaseDelay;
+            GameCatalogProxy.RemoteFetchRetryBaseDelay = System.TimeSpan.Zero;
+
+            try
+            {
+                var retryMethod = typeof(GameCatalogProxy).GetMethod(
+                    "TryFetchRemoteWithRetry",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                retryMethod.Should().NotBeNull();
+
+                var calls = 0;
+                Mocker.GetMock<Controllarr.Common.Http.IHttpClient>()
+                    .Setup(h => h.Execute(Moq.It.Is<Controllarr.Common.Http.HttpRequest>(r => r.Url.FullUri.Contains("redump.org"))))
+                    .Returns((Controllarr.Common.Http.HttpRequest req) =>
+                    {
+                        calls++;
+                        req.RequestTimeout.Should().Be(System.TimeSpan.FromSeconds(45));
+                        throw new System.Net.WebException("Http request timed out");
+                    });
+
                 retryMethod.Invoke(Subject, new object[] { "http://redump.org/datfile/wii/", System.TimeSpan.FromSeconds(45), "Nintendo Wii", true });
                 retryMethod.Invoke(Subject, new object[] { "http://redump.org/datfile/gc/", System.TimeSpan.FromSeconds(45), "Nintendo GameCube", true });
-                calls.Should().Be(4);
-
-                // 3rd redump.org URL should be skipped immediately without calling IHttpClient
                 retryMethod.Invoke(Subject, new object[] { "http://redump.org/datfile/psx/", System.TimeSpan.FromSeconds(45), "Sony PlayStation", true });
-                calls.Should().Be(4);
+
+                // Outside initial launch, each URL gets 3 full-timeout attempts and is never circuit-broken
+                calls.Should().Be(9);
             }
             finally
             {

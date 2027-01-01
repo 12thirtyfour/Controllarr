@@ -7,6 +7,7 @@ namespace Controllarr.Core.Dat.Commands
     {
         public List<int> PlatformCatalogIds { get; set; } = new List<int>();
         public bool AllPlatforms { get; set; }
+        public bool IsInitialLaunch { get; set; }
 
         public override bool SendUpdatesToClient => true;
         public override bool IsLongRunning => true;

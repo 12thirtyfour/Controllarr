@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import Alert from 'Components/Alert';
 import FieldSet from 'Components/FieldSet';
-import FormInput from 'Components/Form/FormInput';
 import FormInputHelpText from 'Components/Form/FormInputHelpText';
 import FormLabel from 'Components/Form/FormLabel';
 import FormRow from 'Components/Form/FormRow';
@@ -10,20 +9,16 @@ import Button from 'Components/Link/Button';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import useApiMutation from 'Helpers/Hooks/useApiMutation';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
-import { inputTypes, kinds, sizes } from 'Helpers/Props';
-import { InputChanged } from 'typings/inputs';
+import { kinds, sizes } from 'Helpers/Props';
 import DatVerificationMatrixRow from './DatVerificationMatrixRow';
 import {
   DatCatalogSyncResult,
-  DatImportRequest,
-  DatImportResult,
   DatVerificationEntrySample,
   DatVerificationMatrix,
 } from './MetadataSettingsTypes';
 import styles from './MetadataSettings.module.css';
 
 function DatVerificationMatrixSection() {
-  const [datServerPath, setDatServerPath] = useState('');
   const [datImportStatus, setDatImportStatus] = useState<string | null>(null);
   const [matrixFilter, setMatrixFilter] = useState('');
   const [libraryOnlyFilter, setLibraryOnlyFilter] = useState(false);
@@ -54,28 +49,6 @@ function DatVerificationMatrixSection() {
     },
   });
 
-  const { mutate: importDatCatalog, isPending: isImportingDat } =
-    useApiMutation<DatImportResult, DatImportRequest>({
-      path: '/gamemetadata/dats/import',
-      method: 'POST',
-      mutationOptions: {
-        onSuccess: (result) => {
-          setDatImportStatus(
-            `Imported ${result.datFile?.name ?? 'catalog'} (${
-              result.entryCount
-            } verified ROM entries cached and cross-referenced).`
-          );
-          setDatServerPath('');
-          refetchMatrix();
-        },
-        onError: () => {
-          setDatImportStatus(
-            'Unable to parse or import the specified DAT/HTGDB file. Verify the path and format (.dat XML/ClrMamePro or .txt).'
-          );
-        },
-      },
-    });
-
   const { mutate: syncOnlineDatCatalogs, isPending: isSyncingOnlineDats } =
     useApiMutation<DatCatalogSyncResult, Record<string, never>>({
       path: '/gamemetadata/dats/sync',
@@ -94,47 +67,6 @@ function DatVerificationMatrixSection() {
         },
       },
     });
-
-  const handleDatPathChange = useCallback(({ value }: InputChanged<string>) => {
-    setDatServerPath(value ?? '');
-  }, []);
-
-  const handleImportServerPathPress = useCallback(() => {
-    if (!datServerPath.trim()) {
-      return;
-    }
-
-    importDatCatalog({
-      filePath: datServerPath.trim(),
-    });
-  }, [datServerPath, importDatCatalog]);
-
-  const handleLocalFileChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-
-      if (!file) {
-        return;
-      }
-
-      const reader = new FileReader();
-
-      reader.onload = () => {
-        const text = typeof reader.result === 'string' ? reader.result : '';
-
-        if (text) {
-          importDatCatalog({
-            fileName: file.name,
-            content: text,
-          });
-        }
-      };
-
-      reader.readAsText(file);
-      event.target.value = '';
-    },
-    [importDatCatalog]
-  );
 
   const handleSyncOnlineDatsPress = useCallback(() => {
     syncOnlineDatCatalogs({});
@@ -247,55 +179,11 @@ function DatVerificationMatrixSection() {
       </FormRow>
 
       <FormRow size={sizes.MEDIUM}>
-        <FormLabel>Upload Local DAT or HTGDB Update</FormLabel>
-        <FormInputHelpText text="Select a .dat, .xml, or .txt HTGDB/DAT file to add or update that specific catalog in the cross-referenced database" />
-        <label
-          style={{
-            display: 'block',
-            padding: '14px 16px',
-            border: '2px dashed var(--borderColor)',
-            borderRadius: '6px',
-            textAlign: 'center',
-            cursor: isImportingDat ? 'not-allowed' : 'pointer',
-          }}
-        >
-          <input
-            type="file"
-            accept=".dat,.xml,.txt,.smdb"
-            disabled={isImportingDat}
-            style={{ display: 'none' }}
-            onChange={handleLocalFileChange}
-          />
-          <span>
-            {isImportingDat
-              ? 'Importing DAT catalog...'
-              : 'Click to browse for a local .dat, .xml, or .txt HTGDB file'}
-          </span>
-        </label>
-      </FormRow>
-
-      <FormRow size={sizes.MEDIUM}>
-        <FormLabel>Or Import DAT / HTGDB from Server Path</FormLabel>
-        <FormInputHelpText text="Full server path to a local No-Intro, Redump, TOSEC (.dat / .xml) or HTGDB (.txt) file" />
-        <FormInput
-          type={inputTypes.PATH}
-          includeFiles={true}
-          name="datServerPath"
-          value={datServerPath}
-          placeholder="/path/to/Nintendo - Super Nintendo Entertainment System.dat"
-          onChange={handleDatPathChange}
-        />
+        <FormLabel>Online Database Sync</FormLabel>
+        <FormInputHelpText text="Databases sync automatically from official No-Intro, Redump, TOSEC, and HTGDB sources on a daily schedule. You can trigger an immediate manual sync below." />
         <div style={{ marginTop: '8px', display: 'flex', gap: '8px' }}>
           <Button
             kind={kinds.PRIMARY}
-            size={sizes.SMALL}
-            isDisabled={isImportingDat || !datServerPath.trim()}
-            onPress={handleImportServerPathPress}
-          >
-            {isImportingDat ? 'Importing...' : 'Import Server File'}
-          </Button>
-          <Button
-            kind={kinds.DEFAULT}
             size={sizes.SMALL}
             isDisabled={isSyncingOnlineDats}
             onPress={handleSyncOnlineDatsPress}
@@ -451,7 +339,7 @@ function DatVerificationMatrixSection() {
             ) : (
               <Alert kind={kinds.INFO}>
                 No verification databases match your current filter. Sync online
-                catalogs or import a DAT/HTGDB file above.
+                catalogs above to populate the database cache.
               </Alert>
             )}
           </>

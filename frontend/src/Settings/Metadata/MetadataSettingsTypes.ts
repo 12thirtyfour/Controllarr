@@ -54,27 +54,6 @@ export interface DatVerificationEntrySample {
   chdSha1?: string;
 }
 
-export interface DatFileRecord {
-  id: number;
-  name: string;
-  description?: string;
-  version?: string;
-  author?: string;
-  category?: string;
-}
-
-export interface DatImportRequest {
-  filePath?: string;
-  fileName?: string;
-  content?: string;
-  format?: string;
-}
-
-export interface DatImportResult {
-  datFile?: DatFileRecord;
-  entryCount: number;
-}
-
 export interface DatCatalogSyncResult {
   platformsSynced: number;
   totalEntriesSynced: number;

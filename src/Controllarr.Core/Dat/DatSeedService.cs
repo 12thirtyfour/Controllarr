@@ -106,7 +106,7 @@ namespace Controllarr.Core.Dat
                     "First-run DAT index initialization: imported {0} pre-seeded DAT catalog(s); queuing background incremental DAT sync.",
                     importedCount);
 
-                _commandQueueManager?.Push(new UpdateDatCatalogsCommand { AllPlatforms = true });
+                _commandQueueManager?.Push(new UpdateDatCatalogsCommand { AllPlatforms = true, IsInitialLaunch = true });
             }
             catch (Exception ex)
             {

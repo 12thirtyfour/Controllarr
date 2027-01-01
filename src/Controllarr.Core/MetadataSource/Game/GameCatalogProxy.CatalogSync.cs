@@ -5,6 +5,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using Controllarr.Common.Http;
 using Controllarr.Core.Dat;
 
@@ -572,6 +573,34 @@ namespace Controllarr.Core.MetadataSource.Game
         private static readonly ConcurrentDictionary<string, (int ConsecutiveFailures, DateTime OpenUntilUtc)> HostCircuitBreakers =
             new ConcurrentDictionary<string, (int ConsecutiveFailures, DateTime OpenUntilUtc)>(StringComparer.OrdinalIgnoreCase);
 
+        private static readonly AsyncLocal<bool> InitialLaunchFastFailScope = new AsyncLocal<bool>();
+
+        internal static IDisposable BeginInitialLaunchFastFailScope()
+        {
+            var previous = InitialLaunchFastFailScope.Value;
+            InitialLaunchFastFailScope.Value = true;
+            return new InitialLaunchFastFailScopeHandle(previous);
+        }
+
+        private sealed class InitialLaunchFastFailScopeHandle : IDisposable
+        {
+            private readonly bool _previous;
+            private int _disposed;
+
+            public InitialLaunchFastFailScopeHandle(bool previous)
+            {
+                _previous = previous;
+            }
+
+            public void Dispose()
+            {
+                if (Interlocked.Exchange(ref _disposed, 1) == 0)
+                {
+                    InitialLaunchFastFailScope.Value = _previous;
+                }
+            }
+        }
+
         private static string GetHostCircuitKey(IHttpClient httpClient, string url)
         {
             if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && !string.IsNullOrWhiteSpace(uri.Host))
@@ -651,8 +680,9 @@ namespace Controllarr.Core.MetadataSource.Game
                 RemoteArchiveCache.TryRemove(clientKey, out _);
             }
 
+            var fastFailEnabled = InitialLaunchFastFailScope.Value;
             var hostKey = GetHostCircuitKey(_httpClient, url);
-            if (IsHostCircuitOpen(hostKey))
+            if (fastFailEnabled && IsHostCircuitOpen(hostKey))
             {
                 _logger?.Debug("Skipping {0} for {1}: host circuit breaker is open.", url, platformName);
                 return (null, null);
@@ -660,10 +690,10 @@ namespace Controllarr.Core.MetadataSource.Game
 
             var isRedump = Uri.TryCreate(url, UriKind.Absolute, out var parsedUri) &&
                            parsedUri.Host.EndsWith("redump.org", StringComparison.OrdinalIgnoreCase);
-            var effectiveTimeout = isRedump && timeout > TimeSpan.FromSeconds(15)
+            var effectiveTimeout = fastFailEnabled && isRedump && timeout > TimeSpan.FromSeconds(15)
                 ? TimeSpan.FromSeconds(15)
                 : timeout;
-            var maxAttempts = isRedump ? 2 : 3;
+            var maxAttempts = fastFailEnabled && isRedump ? 2 : 3;
             Exception lastEx = null;
             var timedOutOrAborted = false;
 
@@ -740,7 +770,7 @@ namespace Controllarr.Core.MetadataSource.Game
                 }
             }
 
-            if (timedOutOrAborted)
+            if (fastFailEnabled && timedOutOrAborted)
             {
                 RecordHostFailure(hostKey, parsedUri?.Host ?? url);
             }
