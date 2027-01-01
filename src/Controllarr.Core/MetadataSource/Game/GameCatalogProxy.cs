@@ -206,11 +206,12 @@ namespace Controllarr.Core.MetadataSource.Game
 
         private static readonly HashSet<string> EuropeRegionTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "E", "EUR", "EU", "EUROPE", "PAL", "PAL-R", "GBR", "UK", "UKV", "UNITED KINGDOM",
-            "AUT", "AUSTRIA", "BEL", "BELGIUM", "CHE", "SWITZERLAND",
-            "GER", "DEU", "GERMANY", "FRA", "FRANCE", "SPA", "ESP", "SPAIN", "ITA", "ITALY", "HOL", "NLD",
-            "NETHERLANDS", "RUS", "RUSSIA", "SWE", "SWEDEN", "NOR", "NORWAY", "DAN", "DEN", "DENMARK",
-            "FIN", "FINLAND", "POL", "POLAND", "POR", "PRT", "PORTUGAL", "SCAN", "SCANDINAVIA", "GRE", "GREECE"
+            "E", "EUR", "EU", "EUROPE", "PAL", "PAL-R", "GBR", "GB", "UK", "UKV", "UNITED KINGDOM",
+            "AUT", "AT", "AUSTRIA", "BEL", "BE", "BELGIUM", "CHE", "CH", "SWITZERLAND",
+            "GER", "DEU", "DE", "GERMANY", "FRA", "FR", "FRANCE", "SPA", "ESP", "ES", "SPAIN", "ITA", "IT", "ITALY",
+            "HOL", "NLD", "NL", "NETHERLANDS", "RUS", "RUSSIA", "SWE", "SE", "SWEDEN", "NOR", "NO", "NORWAY",
+            "DAN", "DEN", "DK", "DENMARK", "FIN", "FI", "FINLAND", "POL", "PL", "POLAND", "POR", "PRT", "PT", "PORTUGAL",
+            "SCAN", "SCANDINAVIA", "GRE", "GR", "GREECE", "IE", "IRELAND"
         };
 
         private static readonly HashSet<string> JapanRegionTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)

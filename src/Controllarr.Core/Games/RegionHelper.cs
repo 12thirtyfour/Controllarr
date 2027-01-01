@@ -213,7 +213,11 @@ namespace Controllarr.Core.Games
                 verificationSource.Contains("Utilities", StringComparison.OrdinalIgnoreCase) ||
                 verificationSource.Contains("Diagnostic", StringComparison.OrdinalIgnoreCase) ||
                 verificationSource.EndsWith(" Channel", StringComparison.OrdinalIgnoreCase) ||
-                verificationSource.Contains("| Channel", StringComparison.OrdinalIgnoreCase)))
+                verificationSource.EndsWith("| Channel", StringComparison.OrdinalIgnoreCase) ||
+                verificationSource.Contains("| Channel|", StringComparison.OrdinalIgnoreCase) ||
+                verificationSource.Contains("| Channels", StringComparison.OrdinalIgnoreCase) ||
+                verificationSource.Contains("/Channels/", StringComparison.OrdinalIgnoreCase) ||
+                verificationSource.Contains("\\Channels\\", StringComparison.OrdinalIgnoreCase)))
             {
                 return true;
             }

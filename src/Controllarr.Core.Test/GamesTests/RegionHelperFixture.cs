@@ -182,5 +182,14 @@ namespace Controllarr.Core.Test.GamesTests
             RegionHelper.GetRegionNumber("Magazines & Books").Should().Be(4);
             RegionHelper.IsMagazineOrBook("Shrek (USA) (GBA Video)").Should().BeTrue();
         }
+
+        [Test]
+        public void should_not_classify_fairchild_channel_f_as_utility_while_keeping_wii_channels()
+        {
+            RegionHelper.IsTestOrUtility("Alien Invasion (USA)", null, null, "No-Intro | Channel F").Should().BeFalse();
+            RegionHelper.IsTestOrUtility("Baseball (USA)", null, null, "HTGDB | Channel F/US/Baseball.zip").Should().BeFalse();
+            RegionHelper.IsTestOrUtility("Check Mii Out Channel (USA) (Channel)", null, null, "No-Intro | Wii").Should().BeTrue();
+            RegionHelper.IsTestOrUtility("Forecast Channel (USA)", null, null, "GameTDB | Channel").Should().BeTrue();
+        }
     }
 }

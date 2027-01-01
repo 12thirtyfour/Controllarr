@@ -842,5 +842,24 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                 .Should().Be("Super Mario World");
         }
+
+        [Test]
+        public void should_preserve_actual_rom_revision_instead_of_stamping_catalog_rev_2()
+        {
+            _namingConfig.StandardGameFormat = "{Game Title}";
+            _episode1.Title = "Castlevania";
+            _episode1.FinaleType = "Rev 2";
+
+            _romFile.SceneName = null;
+            _romFile.OriginalFilePath = null;
+            _romFile.RelativePath = "US/Castlevania (Rev 1).zip";
+
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile, ".zip")
+                .Should().Be("Castlevania (Rev 1).zip");
+
+            _romFile.RelativePath = "US/Castlevania.zip";
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile, ".zip")
+                .Should().Be("Castlevania.zip");
+        }
     }
 }

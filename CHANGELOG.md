@@ -4,6 +4,14 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## 2027-01-01
+
+### Fixed
+- **Library Import Chain Revision Preservation & Same-Folder Collision Guard (`FileNameBuilder.cs`, `FileNameBuilder.Tokens.cs`, `ImportApprovedGames.cs`, `FileNameBuilderFixture.cs`, `ImportApprovedGamesFixture.cs`)**: Stopped `FileNameBuilder` from blindly stamping a catalog game's `FinaleType` revision/alt/version tag (e.g. `Rev 2`) onto an older revision or `v1.0` ROM file whose filename carries a different or no revision tag (`ResolveEffectiveVariantTags`), and guarded `ImportApprovedGames.ShouldOrganizeExistingRomFile` so in-place adoption never triggers a rename onto an already-occupied filename in the same folder (eliminating `Rev 2` + `Rev 2 (<CRC32>)` disambiguation duplicates).
+- **Platform Region/Category Classification & Slash-Title Truncation (`RegionHelper.cs`, `GameCatalogProxy.cs`, `GameCatalogProxy.RegionsAndTitles.cs`, `GameCatalogProxy.HashDeduplication.cs`, `RomParser.cs`, `RegionHelperFixture.cs`, `GameCatalogProxyFixture.cs`)**: Fixed the `IsTestOrUtility` `"| Channel"` false positive that classified Fairchild Channel F retail games as `Utilities` (while keeping Wii Channels in `Utilities`); added missing 2-letter TOSEC European ISO codes (`DE`, `FR`, `ES`, `IT`, `NL`, etc.) to `EuropeRegionTokens`; added native single-region defaults for region-locked platforms (`gx4000`, `gamemaster`, `vc4000`, `loopy`, `pv1000`, `satellaview`, `sufamiturbo`, `64dd`, `fds`, `pcfx`, `supergrafx`, `beena`, `picno`, `pocketchallengev2`, `scv`, `channelf`, `adventurevision`, `gamecom`); prioritized explicit `(PD)`/homebrew tags over broad hack-folder matches and scoped fantasy-console (`tic80`/`uzebox`/`wasm4`/`arduboy`) hack detection to explicit hack tags; fixed `RomParser.ParseRomName` truncating bare DAT titles containing `/` (e.g. Satellaview `5/10 Gou`).
+
+---
+
 ## 2026-12-31
 
 ### Added

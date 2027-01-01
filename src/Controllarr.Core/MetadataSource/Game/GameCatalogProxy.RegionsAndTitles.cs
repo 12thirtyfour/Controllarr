@@ -15,9 +15,10 @@ namespace Controllarr.Core.MetadataSource.Game
             Parser.Model.ParsedRomInfo parsed,
             string verificationSource = null,
             bool allowMagazinesAndBooks = true,
-            string explicitDatRegion = null)
+            string explicitDatRegion = null,
+            string platformSlug = null)
         {
-            return ClassifyRegionAndCategoryDetailed(noIntroName, parsed, verificationSource, allowMagazinesAndBooks, explicitDatRegion, out _);
+            return ClassifyRegionAndCategoryDetailed(noIntroName, parsed, verificationSource, allowMagazinesAndBooks, explicitDatRegion, out _, platformSlug);
         }
 
         internal static int ClassifyRegionAndCategoryDetailed(
@@ -26,7 +27,8 @@ namespace Controllarr.Core.MetadataSource.Game
             string verificationSource,
             bool allowMagazinesAndBooks,
             string explicitDatRegion,
-            out bool hasExplicitRegion)
+            out bool hasExplicitRegion,
+            string platformSlug = null)
         {
             if (RegionHelper.IsBios(noIntroName, parsed?.ReleaseTitle, parsed?.DumpTags, verificationSource))
             {
@@ -52,7 +54,20 @@ namespace Controllarr.Core.MetadataSource.Game
                 return RegionTranslations;
             }
 
-            if (RegionHelper.IsRomHackOrTranslation(noIntroName, parsed?.ReleaseTitle, parsed?.DumpTags, verificationSource))
+            var isFantasyConsole = IsFantasyConsolePlatform(platformSlug);
+            var hasExplicitTitleHackOrTranslation = isFantasyConsole
+                ? HasExplicitFantasyConsoleHackTag(noIntroName, parsed?.ReleaseTitle)
+                : RegionHelper.IsRomHackOrTranslation(noIntroName, parsed?.ReleaseTitle, parsed?.DumpTags);
+
+            if (!hasExplicitTitleHackOrTranslation &&
+                RegionHelper.IsHomebrewOrAftermarket(noIntroName, parsed?.ReleaseTitle, parsed?.DumpTags))
+            {
+                hasExplicitRegion = true;
+                return RegionAftermarketAndHomebrew;
+            }
+
+            if (hasExplicitTitleHackOrTranslation ||
+                (!isFantasyConsole && RegionHelper.IsRomHackOrTranslation(noIntroName, parsed?.ReleaseTitle, parsed?.DumpTags, verificationSource)))
             {
                 hasExplicitRegion = true;
                 return RegionRomHacks;
@@ -120,9 +135,83 @@ namespace Controllarr.Core.MetadataSource.Game
                 return folderRegion;
             }
 
-            // No guessing from language tags or game title substrings; unregionalized entries belong in Other Regions.
+            // No guessing from language tags or game title substrings; single-region consoles default to their native region.
             hasExplicitRegion = false;
+            if (TryGetSingleRegionPlatformDefault(platformSlug, out var platformDefaultRegion))
+            {
+                return platformDefaultRegion;
+            }
+
             return RegionOtherRegions;
+        }
+
+        private static bool IsFantasyConsolePlatform(string platformSlug)
+        {
+            if (string.IsNullOrWhiteSpace(platformSlug))
+            {
+                return false;
+            }
+
+            return platformSlug.ToLowerInvariant() is "tic80" or "uzebox" or "wasm4" or "arduboy";
+        }
+
+        private static bool HasExplicitFantasyConsoleHackTag(string title, string releaseTitle)
+        {
+            foreach (var text in new[] { title, releaseTitle })
+            {
+                if (string.IsNullOrWhiteSpace(text))
+                {
+                    continue;
+                }
+
+                if (text.Contains("(Hack", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("[Hack", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("hack by", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("ROM Hack", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("Romhack", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool TryGetSingleRegionPlatformDefault(string platformSlug, out int regionNumber)
+        {
+            if (!string.IsNullOrWhiteSpace(platformSlug))
+            {
+                switch (platformSlug.ToLowerInvariant())
+                {
+                    case "gx4000":
+                    case "gamemaster":
+                    case "vc4000":
+                        regionNumber = RegionEurope;
+                        return true;
+                    case "loopy":
+                    case "pv1000":
+                    case "satellaview":
+                    case "sufamiturbo":
+                    case "64dd":
+                    case "fds":
+                    case "pcfx":
+                    case "supergrafx":
+                    case "beena":
+                    case "picno":
+                    case "pocketchallengev2":
+                    case "scv":
+                        regionNumber = RegionJapan;
+                        return true;
+                    case "channelf":
+                    case "adventurevision":
+                    case "gamecom":
+                        regionNumber = RegionUsa;
+                        return true;
+                }
+            }
+
+            regionNumber = RegionOtherRegions;
+            return false;
         }
 
         private static bool TryResolveUnderscoreRegionToken(string rawName, out int regionNumber)

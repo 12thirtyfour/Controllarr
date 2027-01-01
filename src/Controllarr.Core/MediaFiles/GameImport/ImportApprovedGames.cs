@@ -353,6 +353,13 @@ namespace Controllarr.Core.MediaFiles.GameImport
 
                     if (!string.IsNullOrWhiteSpace(expectedFilePath) && !localGame.Path.PathEquals(expectedFilePath))
                     {
+                        var sameDirectory = (Path.GetDirectoryName(localGame.Path) ?? string.Empty)
+                            .PathEquals(Path.GetDirectoryName(expectedFilePath) ?? string.Empty);
+                        if (sameDirectory && _diskProvider.FileExists(expectedFilePath))
+                        {
+                            return false;
+                        }
+
                         return true;
                     }
                 }

@@ -91,6 +91,14 @@ namespace Controllarr.Core.Organizer
             @"^(?:Disc\s*[A-Z0-9]+|Disk\s*[A-Z0-9]+|Side\s*[A-Z0-9]+)$",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+        private static readonly Regex RevisionVariantTagRegex = new Regex(
+            @"^(?:Rev\s*[A-Za-z0-9.]+|v\d+(?:\.\d+)*|Alt(?:\s*\d+)?|PRG\s*\d+)$",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        private static readonly Regex ParenTagRegex = new Regex(
+            @"\(([^()]+)\)",
+            RegexOptions.Compiled);
+
         private static readonly Regex VersionTokenRegex = new Regex(@"\{Version(?::[^}]*)?\}", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static readonly Regex DiscTokenRegex = new Regex(@"\{Disc(?::[^}]*)?\}", RegexOptions.Compiled | RegexOptions.IgnoreCase);
@@ -229,7 +237,7 @@ namespace Controllarr.Core.Organizer
 
                 if (!isFolderComponent && games.Count == 1 && GameTitleTokenRegex.IsMatch(splitPattern))
                 {
-                    var variantTags = ExtractVariantTagsFromFinaleType(games[0].FinaleType);
+                    var variantTags = ResolveEffectiveVariantTags(games[0].FinaleType, romFile);
                     if (variantTags.Count > 0)
                     {
                         var hasVersionToken = VersionTokenRegex.IsMatch(splitPattern);

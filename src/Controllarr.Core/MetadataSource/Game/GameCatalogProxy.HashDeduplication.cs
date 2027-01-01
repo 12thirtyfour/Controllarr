@@ -719,7 +719,7 @@ namespace Controllarr.Core.MetadataSource.Game
             }
 
             var allowMagazinesAndBooks = platform?.Slug is not ("switch" or "switcheshop");
-            var regionNumber = ClassifyRegionAndCategoryDetailed(cleanNoIntroForParse, parsed, verificationSource, allowMagazinesAndBooks, explicitDatRegion, out var hasExplicitRegion);
+            var regionNumber = ClassifyRegionAndCategoryDetailed(cleanNoIntroForParse, parsed, verificationSource, allowMagazinesAndBooks, explicitDatRegion, out var hasExplicitRegion, platform?.Slug);
             if (regionNumber == RegionBooksMagazinesAndSamplers &&
                 RegionHelper.TryExtractMagazineIssueLabel(cleanNoIntroForParse, out var magazineBaseTitle, out _))
             {

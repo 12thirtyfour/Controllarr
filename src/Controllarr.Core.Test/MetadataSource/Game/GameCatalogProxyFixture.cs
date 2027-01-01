@@ -4475,5 +4475,68 @@ game (
                 GameCatalogProxy.RemoteFetchRetryBaseDelay = prevDelay;
             }
         }
+
+        [Test]
+        public void should_fix_channel_f_tosec_codes_single_region_defaults_homebrew_and_slash_titles()
+        {
+            Subject.TryGetPlatformEntry(1041, out var channelFPlatform).Should().BeTrue();
+            var channelFEntry = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(
+                channelFPlatform,
+                "Alien Invasion (USA)",
+                1978,
+                "HTGDB | Channel F");
+            channelFEntry.Should().NotBeNull();
+            channelFEntry.RegionNumber.Should().Be(GameCatalogProxy.RegionUsa);
+
+            var gx4000Platform = new PlatformCatalogEntry { CatalogId = 1090, Name = "Amstrad GX4000", Slug = "gx4000" };
+            var gx4000Es = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(
+                gx4000Platform,
+                "Baba's Palace (2018)(4MHz - dragon)(ES)",
+                2018,
+                "TOSEC");
+            gx4000Es.Should().NotBeNull();
+            gx4000Es.RegionNumber.Should().Be(GameCatalogProxy.RegionEurope);
+
+            var gx4000Unreg = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(
+                gx4000Platform,
+                "Burnin' Rubber",
+                1990,
+                "TOSEC");
+            gx4000Unreg.Should().NotBeNull();
+            gx4000Unreg.RegionNumber.Should().Be(GameCatalogProxy.RegionEurope);
+
+            var loopyPlatform = new PlatformCatalogEntry { CatalogId = 1091, Name = "Casio Loopy", Slug = "loopy" };
+            var loopyEntry = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(loopyPlatform, "Anime Land", 1995, "No-Intro");
+            loopyEntry.Should().NotBeNull();
+            loopyEntry.RegionNumber.Should().Be(GameCatalogProxy.RegionJapan);
+
+            var superGrafxPlatform = new PlatformCatalogEntry { CatalogId = 1092, Name = "NEC PC Engine SuperGrafx", Slug = "supergrafx" };
+            var pdEntry = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(
+                superGrafxPlatform,
+                "Axelay Demo SGX (PD)",
+                2005,
+                "HTGDB | SuperGrafx/Hacks/Axelay Demo SGX (PD).pce");
+            pdEntry.Should().NotBeNull();
+            pdEntry.RegionNumber.Should().Be(GameCatalogProxy.RegionAftermarketAndHomebrew);
+
+            var satellaviewPlatform = new PlatformCatalogEntry { CatalogId = 1004, Name = "Nintendo Satellaview", Slug = "satellaview" };
+            var satEntry = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(
+                satellaviewPlatform,
+                "Do-Re-Mi de Faa 2~! - 5/10 Gou (bad header?)",
+                1997,
+                "TOSEC");
+            satEntry.Should().NotBeNull();
+            satEntry.RegionNumber.Should().Be(GameCatalogProxy.RegionJapan);
+            satEntry.Title.Should().Contain("5/10 Gou");
+
+            var tic80Platform = new PlatformCatalogEntry { CatalogId = 1093, Name = "TIC-80", Slug = "tic80" };
+            var ticEntry = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(
+                tic80Platform,
+                "29 in 1 (Color)",
+                2022,
+                "TIC-80");
+            ticEntry.Should().NotBeNull();
+            ticEntry.RegionNumber.Should().NotBe(GameCatalogProxy.RegionRomHacks);
+        }
     }
 }

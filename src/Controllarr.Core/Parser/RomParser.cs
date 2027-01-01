@@ -61,8 +61,14 @@ namespace Controllarr.Core.Parser
             var result = new ParsedRomInfo { ReleaseTitle = title };
             var normalizedTitle = title;
 
-            // Extract filename if path
-            if (title.Contains('/') || title.Contains('\\'))
+            // Extract filename if input actually looks like a file path (do not truncate bare DAT titles containing '/')
+            var looksLikePath = title.Contains('\\') ||
+                                title.StartsWith('/') ||
+                                (title.Contains('/') &&
+                                 Path.GetExtension(title) is var rawExt &&
+                                 !string.IsNullOrEmpty(rawExt) &&
+                                 ValidExtensionRegex.IsMatch(rawExt));
+            if (looksLikePath)
             {
                 normalizedTitle = Path.GetFileName(title);
             }

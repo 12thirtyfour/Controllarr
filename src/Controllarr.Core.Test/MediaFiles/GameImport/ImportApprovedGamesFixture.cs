@@ -529,5 +529,36 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport
                 v => v.ImportEpisode(It.IsAny<LocalGame>(), It.IsAny<RomFile>(), It.IsAny<bool>()),
                 Times.Never());
         }
+
+        [Test]
+        public void should_not_trigger_rename_when_expected_path_in_same_folder_already_exists()
+        {
+            GivenExistingFileOnDisk();
+
+            var decision = _approvedDecisions[0];
+            var existingPath = Path.Combine(decision.LocalEpisode.Series.Path, "US", "Castlevania (Rev 1).zip");
+            var expectedPath = Path.Combine(decision.LocalEpisode.Series.Path, "US", "Castlevania (Rev 2).zip");
+            decision.LocalEpisode.Path = existingPath;
+            decision.LocalEpisode.ReleaseHash = "deadbeef";
+            decision.LocalEpisode.RomHashVerified = true;
+
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.FileExists(existingPath))
+                .Returns(true);
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.FileExists(expectedPath))
+                .Returns(true);
+            Mocker.GetMock<Controllarr.Core.Organizer.IBuildFileNames>()
+                .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), decision.LocalEpisode.Series, It.IsAny<RomFile>(), ".zip", null))
+                .Returns(expectedPath);
+
+            var results = Subject.Import(new List<ImportDecision> { decision }, false);
+
+            results.Should().ContainSingle(r => r.Result == ImportResultType.Imported);
+            Mocker.GetMock<IUpgradeMediaFiles>()
+                .Verify(v => v.UpgradeEpisodeFile(It.IsAny<RomFile>(), It.IsAny<LocalGame>(), It.IsAny<bool>()), Times.Never());
+            Mocker.GetMock<IMediaFileService>()
+                .Verify(v => v.Add(It.Is<RomFile>(f => f.RelativePath == Path.Combine("US", "Castlevania (Rev 1).zip"))), Times.Once());
+        }
     }
 }

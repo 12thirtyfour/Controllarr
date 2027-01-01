@@ -286,6 +286,64 @@ namespace Controllarr.Core.Organizer
             return result;
         }
 
+        private static List<string> ResolveEffectiveVariantTags(string finaleType, RomFile romFile)
+        {
+            var catalogTags = ExtractVariantTagsFromFinaleType(finaleType);
+            var sourceName = romFile?.SceneName ?? romFile?.OriginalFilePath ?? romFile?.RelativePath ?? romFile?.Path;
+            if (string.IsNullOrWhiteSpace(sourceName))
+            {
+                return catalogTags;
+            }
+
+            var fileNameWithoutExt = Path.GetFileNameWithoutExtension(sourceName);
+            var sourceRevisionTags = new List<string>();
+            var seenSourceRevs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (Match match in ParenTagRegex.Matches(fileNameWithoutExt))
+            {
+                var candidateTag = match.Groups[1].Value.Trim();
+                if (RevisionVariantTagRegex.IsMatch(candidateTag) && seenSourceRevs.Add(candidateTag))
+                {
+                    sourceRevisionTags.Add(candidateTag);
+                }
+            }
+
+            var result = new List<string>();
+            var seenResult = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var hasCatalogRevision = catalogTags.Any(t => RevisionVariantTagRegex.IsMatch(t));
+
+            foreach (var tag in catalogTags)
+            {
+                if (RevisionVariantTagRegex.IsMatch(tag))
+                {
+                    if (seenSourceRevs.Contains(tag) && seenResult.Add(tag))
+                    {
+                        result.Add(tag);
+                    }
+
+                    continue;
+                }
+
+                if (seenResult.Add(tag))
+                {
+                    result.Add(tag);
+                }
+            }
+
+            if (sourceRevisionTags.Count > 0 && (!hasCatalogRevision || result.All(t => !RevisionVariantTagRegex.IsMatch(t))))
+            {
+                foreach (var srcTag in sourceRevisionTags)
+                {
+                    if (seenResult.Add(srcTag))
+                    {
+                        result.Add(srcTag);
+                    }
+                }
+            }
+
+            return result;
+        }
+
         private static string ResolveGameFirstLetter(string title)
         {
             var cleaned = (title ?? string.Empty).Trim();
