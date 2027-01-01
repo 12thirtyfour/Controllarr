@@ -41,6 +41,10 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
         private static readonly TimeSpan ScanCacheTtl = TimeSpan.FromMinutes(30);
         private static readonly TimeSpan ProgressLogInterval = TimeSpan.FromSeconds(15);
 
+        private static int _activeImportCount;
+
+        public static bool IsImporting => Volatile.Read(ref _activeImportCount) > 0;
+
         private readonly IDiskProvider _diskProvider;
         private readonly IPlatformService _platformService;
         private readonly IAddPlatformService _addPlatformService;
@@ -566,6 +570,8 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
                 MaybeEmitProgressLog(jobRecord, processedCount, ref lastProgressLogUtc);
             }
 
+            Interlocked.Increment(ref _activeImportCount);
+
             try
             {
                 if (TryGetCachedScan(request.ScanId, request.FolderPath, out var cachedScan))
@@ -617,6 +623,7 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
             }
             finally
             {
+                Interlocked.Decrement(ref _activeImportCount);
                 result.AffectedPlatformIds = affectedPlatformIds.OrderBy(id => id).ToList();
                 jobRecord?.SyncPartialResult(processedCount, result);
                 if (platformsNeedingRefresh.Count > 0)
@@ -696,6 +703,7 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
             CancellationToken cancellationToken)
         {
             var tempArchiveDir = Path.Combine(Path.GetTempPath(), "ControllarrIntake", Guid.NewGuid().ToString("N"));
+
             try
             {
                 Directory.CreateDirectory(tempArchiveDir);

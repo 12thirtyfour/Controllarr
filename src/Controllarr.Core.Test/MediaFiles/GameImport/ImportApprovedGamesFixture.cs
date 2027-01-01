@@ -503,5 +503,31 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport
             results.Should().ContainSingle(r => r.Result == ImportResultType.Imported);
             Mocker.GetMock<IMediaFileService>().Verify(v => v.Add(It.IsAny<RomFile>()), Times.Once());
         }
+
+        [Test]
+        public void should_adopt_in_place_when_upgrade_throws_same_filename_exception()
+        {
+            GivenExistingFileOnDisk();
+
+            var decision = _approvedDecisions[0];
+            var targetPath = Path.Combine(decision.LocalEpisode.Series.Path, "US", "Super Mario Bros.zip");
+            decision.LocalEpisode.Path = targetPath;
+            decision.LocalEpisode.ReleaseHash = "deadbeef";
+            decision.LocalEpisode.RomHashVerified = true;
+
+            Mocker.GetMock<IUpgradeMediaFiles>()
+                .Setup(s => s.UpgradeEpisodeFile(It.IsAny<RomFile>(), It.IsAny<LocalGame>(), It.IsAny<bool>()))
+                .Throws(new SameFilenameException("File not moved, source and destination are the same", targetPath));
+
+            var results = Subject.Import(new List<ImportDecision> { decision }, true);
+
+            results.Should().ContainSingle(r => r.Result == ImportResultType.Imported);
+            Mocker.GetMock<IMediaFileService>().Verify(
+                v => v.Add(It.Is<RomFile>(f => f.RelativePath == Path.Combine("US", "Super Mario Bros.zip"))),
+                Times.Once());
+            Mocker.GetMock<Controllarr.Core.Extras.IExtraService>().Verify(
+                v => v.ImportEpisode(It.IsAny<LocalGame>(), It.IsAny<RomFile>(), It.IsAny<bool>()),
+                Times.Never());
+        }
     }
 }

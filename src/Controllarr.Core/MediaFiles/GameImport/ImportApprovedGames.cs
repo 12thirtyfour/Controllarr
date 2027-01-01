@@ -173,6 +173,7 @@ namespace Controllarr.Core.MediaFiles.GameImport
                     }
 
                     var requiresInPlaceOrganization = !newDownload && ShouldOrganizeExistingRomFile(localGame, romFile);
+                    var adoptedSamePath = false;
 
                     if (newDownload || requiresInPlaceOrganization)
                     {
@@ -191,7 +192,32 @@ namespace Controllarr.Core.MediaFiles.GameImport
                             }
                         }
 
-                        oldFiles = _romFileUpgrader.UpgradeEpisodeFile(romFile, localGame, copyOnly).OldFiles;
+                        try
+                        {
+                            oldFiles = _romFileUpgrader.UpgradeEpisodeFile(romFile, localGame, copyOnly).OldFiles;
+                        }
+                        catch (SameFilenameException)
+                        {
+                            _logger.Debug("ROM file {0} is already at its target destination path; adopting in place.", localGame.Path);
+                            adoptedSamePath = true;
+
+                            if (localGame.Series != null &&
+                                !string.IsNullOrWhiteSpace(localGame.Series.Path) &&
+                                !string.IsNullOrWhiteSpace(localGame.Path) &&
+                                localGame.Series.Path.IsParentPath(localGame.Path))
+                            {
+                                romFile.RelativePath = localGame.Series.Path.GetRelativePath(localGame.Path);
+                            }
+
+                            if (localGame.Series != null && !string.IsNullOrWhiteSpace(romFile.RelativePath))
+                            {
+                                var previousFiles = _mediaFileService.GetFilesWithRelativePath(localGame.Series.Id, romFile.RelativePath);
+                                foreach (var previousFile in previousFiles)
+                                {
+                                    _mediaFileService.Delete(previousFile, DeleteMediaFileReason.ManualOverride);
+                                }
+                            }
+                        }
                     }
                     else
                     {
@@ -221,7 +247,7 @@ namespace Controllarr.Core.MediaFiles.GameImport
 
                     importResults.Add(new ImportResult(importDecision, romFile));
 
-                    if (newDownload)
+                    if (newDownload && !adoptedSamePath)
                     {
                         if (localGame.ScriptImported)
                         {

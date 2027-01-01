@@ -243,6 +243,62 @@ namespace Controllarr.Core.Test.MediaFiles.Intake
         }
 
         [Test]
+        public void should_adopt_in_place_when_mode_is_move_and_file_is_already_under_platform_path()
+        {
+            var platformPath = Path.Combine(_tempDir, "Library", "NES");
+            var regionDir = Path.Combine(platformPath, "US");
+            Directory.CreateDirectory(regionDir);
+
+            var romPath = Path.Combine(regionDir, "Super Mario Bros. (USA).nes");
+            var romBytes = new byte[] { 41, 42, 43, 44, 45, 46, 47, 48 };
+            var sha1 = Convert.ToHexString(SHA1.HashData(romBytes)).ToLowerInvariant();
+            File.WriteAllBytes(romPath, romBytes);
+
+            var nesPlatform = new Platform
+            {
+                Id = 6,
+                Title = "Nintendo Entertainment System",
+                TitleSlug = "nes",
+                Path = platformPath
+            };
+            var game = new Game { Id = 66, PlatformId = 6, Title = "Super Mario Bros.", RegionNumber = 1, GameNumber = 1 };
+
+            Mocker.GetMock<IGameService>().Setup(g => g.GetEpisodeBySeries(6)).Returns(new List<Game> { game });
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(6)).Returns(new List<RomFile>());
+            Mocker.GetMock<IImportApprovedGames>()
+                .Setup(i => i.Import(It.IsAny<List<ImportDecision>>(), false, null, ImportMode.Auto))
+                .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((decisions, _, _, _) =>
+                    new List<ImportResult>
+                    {
+                        new ImportResult(decisions[0], new RomFile { PlatformId = 6, RelativePath = Path.Combine("US", "Super Mario Bros. (USA).nes") })
+                    });
+
+            var candidate = new RomIntakeCandidate
+            {
+                FilePath = romPath,
+                FileName = "Super Mario Bros. (USA).nes",
+                Status = RomIntakeStatus.Verified,
+                ExistingPlatform = nesPlatform,
+                MatchedGame = game,
+                RegionFolder = "US",
+                Sha1 = sha1,
+                Hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { { "SHA-1", sha1 } }
+            };
+
+            var commit = Subject.CommitLibraryCandidate(candidate, nesPlatform, RomIntakeCommitMode.Move);
+
+            commit.Imported.Should().BeTrue();
+            commit.UsedDirectImportApproved.Should().BeTrue();
+            commit.DestinationPath.Should().Be(romPath);
+            Mocker.GetMock<IImportApprovedGames>().Verify(
+                i => i.Import(It.IsAny<List<ImportDecision>>(), false, null, ImportMode.Auto),
+                Times.Once);
+            Mocker.GetMock<IImportApprovedGames>().Verify(
+                i => i.Import(It.IsAny<List<ImportDecision>>(), true, null, It.IsAny<ImportMode>()),
+                Times.Never);
+        }
+
+        [Test]
         public void should_route_bios_file_to_platform_bios_folder()
         {
             var biosPath = Path.Combine(_tempDir, "scph1001.bin");

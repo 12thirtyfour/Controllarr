@@ -1103,33 +1103,6 @@ namespace Controllarr.Core.MediaFiles.Intake
                     ? RomIntakeCommitMode.Copy
                     : mode;
 
-                if (mode == RomIntakeCommitMode.AdoptInPlace &&
-                    !string.IsNullOrWhiteSpace(effectivePath) &&
-                    targetPlatform.Path.IsParentPath(effectivePath))
-                {
-                    if (candidate.MatchedGame != null && _importApprovedGames != null)
-                    {
-                        var adoptDecision = new ImportDecision(BuildLocalGameForCandidate(candidate, effectivePath, targetPlatform, existingFile: true));
-                        var adoptResults = _importApprovedGames.Import(new List<ImportDecision> { adoptDecision }, false, downloadClientItem, ImportMode.Auto);
-                        result.ImportResults = adoptResults ?? new List<ImportResult>();
-                        var adoptedItem = result.ImportResults.FirstOrDefault(r => r.Result == ImportResultType.Imported);
-                        if (adoptedItem != null)
-                        {
-                            result.Imported = true;
-                            result.UsedDirectImportApproved = true;
-                            result.DestinationPath = effectivePath;
-                            RecordImportedInBatchContext(candidate, targetPlatform, adoptedItem.RomFile, batchContext);
-                            return result;
-                        }
-                    }
-
-                    result.Imported = true;
-                    result.NeedsPlatformRefresh = true;
-                    result.DestinationPath = effectivePath;
-                    RecordImportedInBatchContext(candidate, targetPlatform, null, batchContext);
-                    return result;
-                }
-
                 var importMode = isFromTempExtract
                     ? ImportMode.Move
                     : (effectiveMode == RomIntakeCommitMode.Copy ? ImportMode.Copy : ImportMode.Move);
@@ -1188,6 +1161,42 @@ namespace Controllarr.Core.MediaFiles.Intake
                 {
                     result.SkippedHiddenRegion = true;
                     result.Error = $"Region '{GameCatalogProxy.GetRegionDisplayName(candidate.MatchedGame.RegionNumber)}' is hidden in Collection Settings";
+                    return result;
+                }
+
+                if (!isFromTempExtract &&
+                    mode is RomIntakeCommitMode.AdoptInPlace or RomIntakeCommitMode.Move &&
+                    !string.IsNullOrWhiteSpace(effectivePath) &&
+                    targetPlatform.Path.IsParentPath(effectivePath))
+                {
+                    if (candidate.MatchedGame != null && _importApprovedGames != null)
+                    {
+                        var adoptDecision = new ImportDecision(BuildLocalGameForCandidate(candidate, effectivePath, targetPlatform, existingFile: true));
+                        var adoptResults = _importApprovedGames.Import(new List<ImportDecision> { adoptDecision }, false, downloadClientItem, ImportMode.Auto);
+                        result.ImportResults = adoptResults ?? new List<ImportResult>();
+                        var adoptedItem = result.ImportResults.FirstOrDefault(r => r.Result == ImportResultType.Imported);
+                        if (adoptedItem != null)
+                        {
+                            result.Imported = true;
+                            result.UsedDirectImportApproved = true;
+                            result.DestinationPath = adoptedItem.RomFile != null && !string.IsNullOrWhiteSpace(adoptedItem.RomFile.RelativePath)
+                                ? Path.Combine(targetPlatform.Path, adoptedItem.RomFile.RelativePath)
+                                : effectivePath;
+                            RecordImportedInBatchContext(candidate, targetPlatform, adoptedItem.RomFile, batchContext);
+                            return result;
+                        }
+
+                        if (result.ImportResults.Any(IsDuplicateImportResult))
+                        {
+                            result.SkippedDuplicate = true;
+                            return result;
+                        }
+                    }
+
+                    result.Imported = true;
+                    result.NeedsPlatformRefresh = true;
+                    result.DestinationPath = effectivePath;
+                    RecordImportedInBatchContext(candidate, targetPlatform, null, batchContext);
                     return result;
                 }
 

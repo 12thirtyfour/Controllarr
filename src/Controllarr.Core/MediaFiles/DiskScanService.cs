@@ -95,6 +95,12 @@ namespace Controllarr.Core.MediaFiles
                 return;
             }
 
+            if (SmartLibraryImportService.IsImporting)
+            {
+                _logger.Info("Skipping library disk scan for {0} while Smart Library Import is active.", series?.Title ?? "platform");
+                return;
+            }
+
             var scanLockAcquired = false;
             if (series != null && series.Id > 0)
             {
