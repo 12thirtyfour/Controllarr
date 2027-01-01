@@ -6,6 +6,9 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## 2027-01-01
 
+### Added
+- **SD Card Export Secondary ROM Selection Mode (`SdCardExportController.cs`, `ExportToSdPage.tsx`, `SdCardExportControllerFixture.cs`)**: Added a secondary **ROM Selection Mode** filter (`Completionist`, `1G1R per Region`, and `1G1R`) alongside `Export Filter` (`All Owned ROMs`, `Verified Retail Only`, `Monitored Games Only`) so users can export e.g. **Verified Retail Only + 1G1R per Region** (picking the single best retail revision per game in each region while preserving all discs of multi-disc titles) or **1G1R** (single preferred region per game).
+
 ### Fixed
 - **Linux `DiskProvider.CopyFile(..., overwrite: true)` Overwrite Bug Breaking SD Card Export (`Controllarr.Mono/Disk/DiskProvider.cs`)**: Passed the `overwrite` parameter through to `base.CopyFileInternal(source, destination, overwrite)` inside `TransferFilePatched` (which previously omitted `overwrite`, defaulting to `false` and throwing `IOException: The file '...' already exists` on Linux/Docker whenever Export to SD or any other copy overwrote an existing destination file).
 - **Library Import Chain Revision Preservation & Same-Folder Collision Guard (`FileNameBuilder.cs`, `FileNameBuilder.Tokens.cs`, `ImportApprovedGames.cs`, `FileNameBuilderFixture.cs`, `ImportApprovedGamesFixture.cs`)**: Stopped `FileNameBuilder` from blindly stamping a catalog game's `FinaleType` revision/alt/version tag (e.g. `Rev 2`) onto an older revision or `v1.0` ROM file whose filename carries a different or no revision tag (`ResolveEffectiveVariantTags`), and guarded `ImportApprovedGames.ShouldOrganizeExistingRomFile` so in-place adoption never triggers a rename onto an already-occupied filename in the same folder (eliminating `Rev 2` + `Rev 2 (<CRC32>)` disambiguation duplicates).

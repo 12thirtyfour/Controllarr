@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Controllarr.Core.Bios;
 using Controllarr.Core.MediaFiles;
 using Controllarr.Core.MediaFiles.Export;
@@ -39,6 +40,7 @@ namespace Controllarr.Api.V5.Games
         public bool IncludeSaves { get; set; }
         public string? SavesSourcePath { get; set; }
         public string? ExportFilter { get; set; }
+        public string? DeduplicationMode { get; set; }
     }
 
     [V3ApiController("sdcardexport")]
@@ -148,6 +150,9 @@ namespace Controllarr.Api.V5.Games
             var exportFilter = request.ExportFilter?.Trim();
             var filterVerifiedRetail = string.Equals(exportFilter, "verifiedRetail", StringComparison.OrdinalIgnoreCase);
             var filterMonitored = string.Equals(exportFilter, "monitored", StringComparison.OrdinalIgnoreCase);
+            var deduplicationMode = request.DeduplicationMode?.Trim();
+            var is1g1r = string.Equals(deduplicationMode, "1g1r", StringComparison.OrdinalIgnoreCase);
+            var is1g1rPerRegion = string.Equals(deduplicationMode, "1g1rPerRegion", StringComparison.OrdinalIgnoreCase);
 
             var items = new List<SdCardExportItem>();
             var saveCandidates = new List<(string RomPath, string PlatformSlug, string PlatformFolder, string GameTitle)>();
@@ -172,6 +177,7 @@ namespace Controllarr.Api.V5.Games
                     : null;
 
                 var addedSourcePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var platformRomCandidates = new List<ExportRomCandidate>();
 
                 foreach (var file in files)
                 {
@@ -216,9 +222,10 @@ namespace Controllarr.Api.V5.Games
                         }
                     }
 
+                    var relativePath = file.RelativePath ?? string.Empty;
                     var sourcePath = !string.IsNullOrWhiteSpace(platform.Path)
-                        ? Path.Combine(platform.Path, file.RelativePath)
-                        : file.RelativePath;
+                        ? Path.Combine(platform.Path, relativePath)
+                        : relativePath;
 
                     if (isBios)
                     {
@@ -240,18 +247,44 @@ namespace Controllarr.Api.V5.Games
                         continue;
                     }
 
-                    addedSourcePaths.Add(sourcePath);
-                    items.Add(new SdCardExportItem
+                    var exportItem = new SdCardExportItem
                     {
                         SourceFilePath = sourcePath,
                         PlatformFolder = platform.TitleSlug ?? platform.Title,
                         RegionFolder = Controllarr.Core.MetadataSource.Game.GameCatalogProxy.GetRegionDisplayName(file.RegionNumber),
                         GameTitle = gameTitle
-                    });
+                    };
+
+                    var baseTitle = Controllarr.Core.MetadataSource.Game.GameCatalogProxy.ExtractBaseTitle(
+                        gameTitle,
+                        matchedGame?.FinaleType);
+                    if (string.IsNullOrWhiteSpace(baseTitle))
+                    {
+                        baseTitle = gameTitle;
+                    }
+
+                    var variantText = $"{matchedGame?.FinaleType} {relativePath}";
+                    platformRomCandidates.Add(new ExportRomCandidate(
+                        exportItem,
+                        file.RegionNumber,
+                        NormalizeBaseTitleKey(baseTitle ?? string.Empty),
+                        ExtractDiscKey(variantText),
+                        ComputeRevisionScore(variantText),
+                        IsPreReleaseOrAlt(variantText),
+                        HasCrcDisambiguationSuffix(relativePath),
+                        relativePath,
+                        platform.TitleSlug ?? string.Empty));
+                }
+
+                var selectedCandidates = ApplyDeduplicationMode(platformRomCandidates, is1g1r, is1g1rPerRegion);
+                foreach (var candidate in selectedCandidates)
+                {
+                    addedSourcePaths.Add(candidate.Item.SourceFilePath);
+                    items.Add(candidate.Item);
 
                     if (request.IncludeSaves)
                     {
-                        saveCandidates.Add((sourcePath, platform.TitleSlug ?? string.Empty, platform.TitleSlug ?? platform.Title, gameTitle));
+                        saveCandidates.Add((candidate.Item.SourceFilePath, candidate.PlatformSlug, candidate.Item.PlatformFolder, candidate.Item.GameTitle));
                     }
                 }
 
@@ -374,6 +407,166 @@ namespace Controllarr.Api.V5.Games
                     }
                 }
             }
+        }
+
+        private static readonly Regex DiscKeyRegex = new Regex(
+            @"\b((?:Disc|Disk|Side)\s*[A-Z0-9]+)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly Regex RevNumberRegex = new Regex(
+            @"\bRev\s*(\d+(?:\.\d+)?|[A-Z])\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly Regex VersionNumberRegex = new Regex(
+            @"\bv(\d+)(?:\.(\d+))?(?:\.(\d+))?\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly Regex PreReleaseOrAltRegex = new Regex(
+            @"\((?:Proto|Beta|Demo|Sample|Kiosk|Debug|Alt)(?:\b|[^)]*)\)|\b(?:Proto|Beta|Demo|Sample|Kiosk|Debug|Alt\s*\d+)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly Regex CrcSuffixRegex = new Regex(
+            @"\([0-9A-Fa-f]{8}\)$",
+            RegexOptions.Compiled);
+
+        private sealed record ExportRomCandidate(
+            SdCardExportItem Item,
+            int RegionNumber,
+            string BaseTitleKey,
+            string DiscKey,
+            int RevisionScore,
+            bool IsPreRelease,
+            bool HasCrcSuffix,
+            string RelativePath,
+            string PlatformSlug);
+
+        private static List<ExportRomCandidate> ApplyDeduplicationMode(
+            List<ExportRomCandidate> candidates,
+            bool is1g1r,
+            bool is1g1rPerRegion)
+        {
+            if ((!is1g1r && !is1g1rPerRegion) || candidates.Count <= 1)
+            {
+                return candidates;
+            }
+
+            var selected = new List<ExportRomCandidate>();
+
+            if (is1g1rPerRegion)
+            {
+                foreach (var regionGroup in candidates.GroupBy(c => (c.BaseTitleKey, c.RegionNumber)))
+                {
+                    foreach (var discGroup in regionGroup.GroupBy(c => c.DiscKey, StringComparer.OrdinalIgnoreCase))
+                    {
+                        selected.Add(SelectBestCandidate(discGroup));
+                    }
+                }
+
+                return selected;
+            }
+
+            // Global 1G1R: pick the winning region per game title, then retain all discs for that winning region.
+            foreach (var titleGroup in candidates.GroupBy(c => c.BaseTitleKey, StringComparer.OrdinalIgnoreCase))
+            {
+                var winner = titleGroup
+                    .OrderBy(c => c.IsPreRelease ? 1 : 0)
+                    .ThenBy(c => Controllarr.Core.MetadataSource.Game.GameCatalogProxy.GetRegionPriority(c.RegionNumber))
+                    .ThenByDescending(c => c.RevisionScore)
+                    .ThenBy(c => c.HasCrcSuffix ? 1 : 0)
+                    .ThenBy(c => c.RelativePath, StringComparer.OrdinalIgnoreCase)
+                    .First();
+
+                var winningRegionEntries = titleGroup.Where(c => c.RegionNumber == winner.RegionNumber);
+                foreach (var discGroup in winningRegionEntries.GroupBy(c => c.DiscKey, StringComparer.OrdinalIgnoreCase))
+                {
+                    selected.Add(SelectBestCandidate(discGroup));
+                }
+            }
+
+            return selected;
+        }
+
+        private static ExportRomCandidate SelectBestCandidate(IEnumerable<ExportRomCandidate> group)
+        {
+            return group
+                .OrderBy(c => c.IsPreRelease ? 1 : 0)
+                .ThenByDescending(c => c.RevisionScore)
+                .ThenBy(c => c.HasCrcSuffix ? 1 : 0)
+                .ThenBy(c => c.RelativePath, StringComparer.OrdinalIgnoreCase)
+                .First();
+        }
+
+        private static string NormalizeBaseTitleKey(string? title)
+        {
+            var normalized = (title ?? string.Empty).Trim();
+            if (normalized.StartsWith("The ", StringComparison.OrdinalIgnoreCase))
+            {
+                normalized = normalized.Substring(4).Trim();
+            }
+
+            return normalized.ToLowerInvariant();
+        }
+
+        private static string ExtractDiscKey(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return string.Empty;
+            }
+
+            var match = DiscKeyRegex.Match(text);
+            return match.Success
+                ? Regex.Replace(match.Groups[1].Value.Trim(), @"\s+", " ").ToLowerInvariant()
+                : string.Empty;
+        }
+
+        private static int ComputeRevisionScore(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return 0;
+            }
+
+            var revMatch = RevNumberRegex.Match(text);
+            if (revMatch.Success)
+            {
+                var token = revMatch.Groups[1].Value.Trim();
+                if (int.TryParse(token, out var revNum))
+                {
+                    return 1000 + revNum;
+                }
+
+                if (token.Length == 1 && char.IsLetter(token[0]))
+                {
+                    return 1000 + (char.ToUpperInvariant(token[0]) - 'A' + 1);
+                }
+            }
+
+            var verMatch = VersionNumberRegex.Match(text);
+            if (verMatch.Success && int.TryParse(verMatch.Groups[1].Value, out var major))
+            {
+                var minor = verMatch.Groups[2].Success && int.TryParse(verMatch.Groups[2].Value, out var m) ? m : 0;
+                var patch = verMatch.Groups[3].Success && int.TryParse(verMatch.Groups[3].Value, out var p) ? p : 0;
+                return (major * 1000) + (minor * 10) + patch;
+            }
+
+            return 0;
+        }
+
+        private static bool IsPreReleaseOrAlt(string text)
+        {
+            return !string.IsNullOrWhiteSpace(text) && PreReleaseOrAltRegex.IsMatch(text);
+        }
+
+        private static bool HasCrcDisambiguationSuffix(string? relativePath)
+        {
+            if (string.IsNullOrWhiteSpace(relativePath))
+            {
+                return false;
+            }
+
+            var nameNoExt = Path.GetFileNameWithoutExtension(relativePath);
+            return !string.IsNullOrWhiteSpace(nameNoExt) && CrcSuffixRegex.IsMatch(nameNoExt);
         }
 
         private static bool IsRetailRegion(int regionNumber)

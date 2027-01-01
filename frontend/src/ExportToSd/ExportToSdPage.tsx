@@ -43,6 +43,7 @@ interface LibraryProfileItem {
 }
 
 type ExportFilterMode = 'all' | 'verifiedRetail' | 'monitored';
+type ExportDeduplicationMode = 'completionist' | '1g1rPerRegion' | '1g1r';
 
 interface DiskSpaceItem {
   path: string;
@@ -64,6 +65,12 @@ const EXPORT_FILTER_LABELS: Record<ExportFilterMode, string> = {
   all: 'All Owned ROMs',
   verifiedRetail: 'Verified Retail Only',
   monitored: 'Monitored Games Only',
+};
+
+const EXPORT_DEDUPLICATION_LABELS: Record<ExportDeduplicationMode, string> = {
+  completionist: 'Completionist',
+  '1g1rPerRegion': '1G1R per Region',
+  '1g1r': '1G1R',
 };
 
 const ONION_SYSTEM_MAP: Record<string, string> = {
@@ -450,6 +457,7 @@ interface LibraryExportRequest {
   includeSaves: boolean;
   savesSourcePath?: string;
   exportFilter?: ExportFilterMode;
+  deduplicationMode?: ExportDeduplicationMode;
 }
 
 interface LibraryExportResult {
@@ -533,6 +541,8 @@ function ExportToSdPage() {
   const [selectedProfileKey, setSelectedProfileKey] = useState<string>('');
   const [selectedPlatformIds, setSelectedPlatformIds] = useState<number[]>([]);
   const [exportFilter, setExportFilter] = useState<ExportFilterMode>('all');
+  const [deduplicationMode, setDeduplicationMode] =
+    useState<ExportDeduplicationMode>('completionist');
   const [showDryRunPreview, setShowDryRunPreview] = useState(false);
   const [activeTab, setActiveTab] = useState<'export' | 'savesync'>(initialTab);
 
@@ -727,6 +737,7 @@ function ExportToSdPage() {
           ? savesSourcePath.trim()
           : undefined,
       exportFilter,
+      deduplicationMode,
     });
   }, [
     activeProfile,
@@ -739,6 +750,7 @@ function ExportToSdPage() {
     includeSaves,
     savesSourcePath,
     exportFilter,
+    deduplicationMode,
     runExport,
   ]);
 
@@ -875,6 +887,13 @@ function ExportToSdPage() {
   const handleExportFilterChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
       setExportFilter(e.target.value as ExportFilterMode);
+    },
+    []
+  );
+
+  const handleDeduplicationModeChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      setDeduplicationMode(e.target.value as ExportDeduplicationMode);
     },
     []
   );
@@ -1065,6 +1084,27 @@ function ExportToSdPage() {
                           Verified Retail Only
                         </option>
                         <option value="monitored">Monitored Games Only</option>
+                      </select>
+                    </FormRow>
+
+                    <FormRow size={sizes.MEDIUM}>
+                      <FormLabel>ROM Selection Mode</FormLabel>
+                      <FormInputHelpText text="Choose whether to export every matching revision and variant (Completionist), 1 best ROM per game in each region (1G1R per Region), or 1 best ROM per game across all regions (1G1R)" />
+                      <select
+                        className={SelectInputStyle.select}
+                        aria-label="ROM Selection Mode"
+                        value={deduplicationMode}
+                        onChange={handleDeduplicationModeChange}
+                      >
+                        <option value="completionist">
+                          Completionist (All Revisions &amp; Variants)
+                        </option>
+                        <option value="1g1rPerRegion">
+                          1G1R per Region (Best Revision per Region)
+                        </option>
+                        <option value="1g1r">
+                          1G1R (1 Game, 1 ROM — Preferred Region)
+                        </option>
                       </select>
                     </FormRow>
 
@@ -1291,7 +1331,9 @@ function ExportToSdPage() {
                             ? 'platform'
                             : 'platforms'}
                           {' · '}
-                          {EXPORT_FILTER_LABELS[exportFilter]})
+                          {EXPORT_FILTER_LABELS[exportFilter]}
+                          {' · '}
+                          {EXPORT_DEDUPLICATION_LABELS[deduplicationMode]})
                         </div>
 
                         {matchedTargetSpace ? (
